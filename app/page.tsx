@@ -16,32 +16,19 @@ function Snowfall() {
     if (!ctx) return
     let flakes: any[] = []
     let raf = 0
-    const resize = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
-    }
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight }
     resize()
     window.addEventListener("resize", resize)
     for (let i = 0; i < 120; i++) {
-      flakes.push({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        r: Math.random() * 3 + 1,
-        speed: Math.random() * 1.5 + 0.5,
-        sway: Math.random() * 1,
-        swaySpeed: Math.random() * 0.02 + 0.01,
-      })
+      flakes.push({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: Math.random() * 3 + 1, speed: Math.random() * 1.5 + 0.5, sway: Math.random() * 1, swaySpeed: Math.random() * 0.02 + 0.01 })
     }
     const draw = () => {
       if (!ctx) return
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = "white"
       flakes.forEach((f) => {
-        ctx.beginPath()
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fill()
-        f.y += f.speed
-        f.x += Math.sin(f.y * f.swaySpeed) * f.sway
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill()
+        f.y += f.speed; f.x += Math.sin(f.y * f.swaySpeed) * f.sway
         if (f.y > window.innerHeight) { f.y = -5; f.x = Math.random() * window.innerWidth }
       })
       raf = requestAnimationFrame(draw)
@@ -50,6 +37,48 @@ function Snowfall() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize) }
   }, [])
   return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
+}
+
+// --- ONLY ADDED: CHRISTMAS LIGHTS + SANTA TOP RIGHT + SOUND ---
+function XmasLights() {
+  const colors = ["#FF0000", "#FFD700", "#00FF00", "#00BFFF", "#FF69B4", "#FF8C00"]
+  return (
+    <div className="fixed top-0 left-0 right-0 z-[110] pointer-events-none flex justify-between px-1 pt-0">
+      {Array.from({ length: 24 }).map((_, i) => (
+        <span key={i} className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full animate-pulse inline-block shadow-lg"
+          style={{ backgroundColor: colors[i % colors.length], animationDelay: `${(i % 6) * 0.2}s`, marginTop: i % 2 === 0 ? "2px" : "8px" }}>●</span>
+      ))}
+      <style>{`@keyframes bellShake { 0%,100%{transform:rotate(0deg)} 25%{transform:rotate(15deg)} 75%{transform:rotate(-15deg)} } .bell-shake{animation: bellShake 1s ease-in-out infinite; display:inline-block;}`}</style>
+    </div>
+  )
+}
+
+function XmasTopRight({ onToggleSound, playing }: any) {
+  return (
+    <div className="fixed top-0 right-0 z-[111] pointer-events-none select-none">
+      <div className="relative w-[150px] h-[78px] sm:w-[185px] sm:h-[86px]">
+        {/* Flowers behind */}
+        <span className="absolute top-1 left-1 text-[22px]">🌺</span>
+        <span className="absolute top-4 left-6 text-[18px]">🌸</span>
+        <span className="absolute top-0 right-10 text-[20px]">🌺</span>
+        <span className="absolute bottom-0 right-1 text-[18px]">🌷</span>
+        {/* Santa - covers MUBS area */}
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 border-2 border-red-600 rounded-full px-2 py-1 shadow-xl flex items-center gap-1 pointer-events-auto">
+          <span className="text-[26px] leading-none">🎅</span>
+          <span className="text-[10px] font-black text-red-600 leading-none">MERRY<br/>XMAS</span>
+          <span className="bell-shake text-[18px]">🔔</span>
+        </div>
+        {/* Bells row */}
+        <div className="absolute bottom-0 left-2 flex gap-1 text-[16px]">
+          <span className="bell-shake">🔔</span><span className="bell-shake" style={{ animationDelay: "0.3s" }}>🔔</span><span className="text-[14px]">🎄</span>
+        </div>
+        {/* Sound button - clickable */}
+        <button onClick={onToggleSound} className="absolute bottom-0 right-1 pointer-events-auto bg-red-600 text-white text-[10px] font-black px-2 py-1 rounded-full shadow-lg">
+          {playing ? "🔔 STOP SOUND" : "🎵 PLAY XMAS SOUND"}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 const CATEGORIES = [
@@ -141,33 +170,22 @@ function BlackMarketBanner({ products, adminSettings, onView, onWhatsApp, router
   )
 }
 
-// --- NEW: PRICE FILTER CARDS - ABOVE TRENDING ---
 function PriceFilterCards({ selectedMax, setSelectedMax, counts }: any) {
   const prices = [50000, 100000, 150000, 200000, 300000, 500000, 750000, 1000000]
   return (
     <div className="px-3 mt-4">
       <h2 className="font-black text-[16px] mb-2.5 text-black px-1">Shop by Price - From 50K to 1M</h2>
       <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
-        <button
-          onClick={() => setSelectedMax(null)}
-          className={`min-w-[170px] max-w-[170px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${selectedMax === null ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}
-        >
+        <button onClick={() => setSelectedMax(null)} className={`min-w-[170px] max-w-[170px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${selectedMax === null ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}>
           <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-[26px] border shrink-0">🌍</div>
           <div><p className="font-bold text-[13px]">All Prices</p><p className="text-[12px] opacity-70">Show everything</p></div>
         </button>
         {prices.map((price) => {
           const isActive = selectedMax === price
           return (
-            <button
-              key={price}
-              onClick={() => setSelectedMax(isActive ? null : price)}
-              className={`min-w-[180px] max-w-[180px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${isActive ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}
-            >
+            <button key={price} onClick={() => setSelectedMax(isActive ? null : price)} className={`min-w-[180px] max-w-[180px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${isActive ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}>
               <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-[14px] font-black text-[#8B4513] border shrink-0">S</div>
-              <div>
-                <p className="font-bold text-[13px]">Under {price.toLocaleString()}</p>
-                <p className="text-[12px] opacity-70">{counts?.[price] ?? 0} items • Tap to view</p>
-              </div>
+              <div><p className="font-bold text-[13px]">Under {price.toLocaleString()}</p><p className="text-[12px] opacity-70">{counts?.[price] ?? 0} items • Tap to view</p></div>
             </button>
           )
         })}
@@ -355,13 +373,11 @@ function FooterSanel() {
   )
 }
 
-// FIXED ProductViewModal - BOOST BOX REMOVED, VIEW FULL DETAILS KEPT
 function ProductViewModal({ product, onClose, onWhatsApp }: any) {
   const [activeImg, setActiveImg] = useState(product.images?.[0])
   const router = useRouter()
   useEffect(() => { setActiveImg(product.images?.[0]) }, [product])
   const timeLeft = getTimeLeft(product.boosted_until)
-
   return (
     <div className="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl max-w-[420px] w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
@@ -373,7 +389,6 @@ function ProductViewModal({ product, onClose, onWhatsApp }: any) {
           <h2 className="font-bold text-xl mt-2 text-black">{product.title}</h2>
           <p className="font-bold text-2xl mt-1" style={{color: '#B45309'}}>{product.price} UGX</p>
           <p className="text-sm text-gray-600 mt-3 whitespace-pre-wrap">{product.description || "No description"}</p>
-          
           <div className="mt-5 flex flex-col gap-2">
             <button onClick={() => onWhatsApp(product)} className="w-full bg-green-600 text-white py-3.5 rounded-full font-bold">📞 WhatsApp Seller</button>
             <button onClick={() => { onClose(); router.push(`/product/${product.id}`); }} className="w-full bg-black text-white py-3.5 rounded-full font-bold">View Full Details →</button>
@@ -398,6 +413,9 @@ export default function HomePage() {
   const [adminSettings, setAdminSettings] = useState<any>({ showBlackMarket: true, blackMarketMaxPrice: 45000, blackMarketTitle: "BLACK MARKET - Everything ≤ 45K" })
   const [shops, setShops] = useState<any[]>([])
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null)
+  // --- ONLY ADDED: XMAS SOUND STATE ---
+  const [xmasPlaying, setXmasPlaying] = useState(false)
+  const xmasAudioRef = useRef<HTMLAudioElement | null>(null)
   const router = useRouter()
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const q = query(collection(db, 'banners'), orderBy("createdAt", "desc")); const unsub = onSnapshot(q, (snap) => setBanners(snap.docs.map(d => ({id: d.id,...d.data()})))); return () => unsub()}, [])
@@ -406,6 +424,15 @@ export default function HomePage() {
   useEffect(() => { const q = query(collection(db, 'products'), where("is_boosted", "==", true)); const unsub = onSnapshot(q, (snap) => { const now = new Date(); const boosted = snap.docs.map(d => ({ id: d.id,...d.data() } as any)).filter((p: any) => p.boosted_until && p.boosted_until.toDate() > now).sort((a: any, b: any) => b.boosted_at.toDate() - a.boosted_at.toDate()).slice(0, 30); setBoostedProducts(boosted)}); return () => unsub()}, [])
   useEffect(()=>{ const unsub = onSnapshot(doc(db, "admin_settings", "homepage"), (snap)=>{ if(snap.exists()) setAdminSettings((prev:any)=>({...prev,...snap.data()})) }); return ()=>unsub() }, [])
   useEffect(()=>{ const q = query(collection(db, 'shops'), where('is_active','==',true)); const unsub = onSnapshot(q, (snap)=>{ const now = Timestamp.now(); const all = snap.docs.map(d=>({id:d.id,...d.data()} as any)); const valid = all.filter((s:any)=>!s.paid_until || s.paid_until.seconds > now.seconds); setShops(valid) }); return ()=>unsub() }, [])
+
+  const toggleXmasSound = () => {
+    if (!xmasAudioRef.current) {
+      xmasAudioRef.current = new Audio("https://cdn.pixabay.com/audio/2022/11/22/audio_6e2b3f0b1e.mp3")
+      xmasAudioRef.current.loop = true
+    }
+    if (xmasPlaying) { xmasAudioRef.current.pause(); setXmasPlaying(false) }
+    else { xmasAudioRef.current.play().catch(()=>{}); setXmasPlaying(true) }
+  }
 
   const isUnderPrice = (p:any, max:number | null) => {
     if(!max) return true
@@ -436,7 +463,9 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#FDF8F3] relative">
       <Snowfall />
-      <div className="bg-white sticky top-0 z-20 shadow-sm"><div className="max-w-[1280px] mx-auto w-full"><div className="p-3 flex justify-between items-center"><div className="flex items-center gap-2"><button onClick={() => setShowMenu(true)} className="bg-black text-white w-9 h-9 rounded-full flex items-center justify-center shadow-md"><LayoutGrid size={18} /></button><span className="font-bold text-lg" style={{color: '#8B4513'}}>Sanel Ug</span><Link href="/about" className="text-xs text-gray-500 ml-1">About</Link></div><div className="flex gap-1.5 text-xs items-center">{selectedCategory!=='All' && <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-[10px] font-bold">{selectedCategory}</span>}<Link href="/support" className="bg-black text-white px-2 py-1 rounded-md">Support</Link><select className="bg-black text-white px-2 py-1 rounded-md"><option>MUBS</option></select></div></div><div className="px-3 pb-3"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className="w-full bg-[#1a1a1a] text-white rounded-lg p-3 text-sm placeholder:text-gray-400" /></div></div></div>
+      <XmasLights />
+      <XmasTopRight onToggleSound={toggleXmasSound} playing={xmasPlaying} />
+      <div className="bg-white sticky top-0 z-20 shadow-sm pt-3"><div className="max-w-[1280px] mx-auto w-full"><div className="p-3 flex justify-between items-center"><div className="flex items-center gap-2"><button onClick={() => setShowMenu(true)} className="bg-black text-white w-9 h-9 rounded-full flex items-center justify-center shadow-md"><LayoutGrid size={18} /></button><span className="font-bold text-lg" style={{color: '#8B4513'}}>Sanel Ug</span><Link href="/about" className="text-xs text-gray-500 ml-1">About</Link></div><div className="flex gap-1.5 text-xs items-center">{selectedCategory!=='All' && <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-[10px] font-bold">{selectedCategory}</span>}<Link href="/support" className="bg-black text-white px-2 py-1 rounded-md">Support</Link><select className="bg-black text-white px-2 py-1 rounded-md opacity-0 pointer-events-none"><option>MUBS</option></select></div></div><div className="px-3 pb-3"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className="w-full bg-[#1a1a1a] text-white rounded-lg p-3 text-sm placeholder:text-gray-400" /></div></div></div>
       <div className="max-w-[1280px] mx-auto w-full">
         {showMenu && (<div className="fixed inset-0 bg-black/60 z-[999] flex"><div className="bg-white w-[85%] max-w-[330px] h-full overflow-y-auto"><div className="p-4 flex justify-between items-center border-b sticky top-0 bg-white z-10"><span className="font-black text-[16px]">Sanel Menu</span><button onClick={() => setShowMenu(false)} className="bg-black text-white w-8 h-8 rounded-full flex items-center justify-center"><X size={16}/></button></div><div className="p-3"><p className="text-[10px] font-bold text-gray-400 tracking-widest mb-2">NAVIGATION</p><div className="grid grid-cols-2 gap-2">{BOTTOM_NAV.map(n => (<button key={n.name} onClick={() => { router.push(n.href); setShowMenu(false) }} className="bg-[#FDF8F3] border rounded-xl p-3 flex items-center gap-2 font-bold text-[12px] text-black"><span className="text-[18px]">{n.icon}</span>{n.name}</button>))}<Link href="/sell" onClick={() => setShowMenu(false)} className="bg-black text-white rounded-xl p-3 flex items-center gap-2 font-bold text-[12px]"><span>💰</span>Sell</Link><Link href="/movies" onClick={() => setShowMenu(false)} className="bg-gray-900 text-white rounded-xl p-3 flex items-center gap-2 font-bold text-[12px]"><span>🎬</span>Movies</Link></div></div><div className="p-3 border-t mt-2"><p className="text-[10px] font-bold text-gray-400 tracking-widest mb-2">ALL CATEGORIES</p><div className="grid grid-cols-3 gap-2">{CATEGORIES.map(cat => (<button key={cat.name} onClick={() => { setSelectedCategory(cat.name); setShowMenu(false) }} className={`flex flex-col items-center gap-1 p-3 rounded-xl text-xs font-bold ${selectedCategory===cat.name?'bg-orange-600 text-white':'bg-white border shadow-sm text-gray-700'}`}><span className="text-xl">{cat.icon}</span><span className="text-[10px] text-center leading-tight">{cat.name}</span></button>))}</div></div></div><div className="flex-1" onClick={() => setShowMenu(false)}></div></div>)}
         <div className="px-3 pt-2">{banners.length > 0 && <><div ref={scrollRef} className="flex overflow-x-auto scroll-smooth rounded-2xl snap-x snap-mandatory scrollbar-hide">{banners.map((b) => (<Link key={b.id} href={b.link || "/"} className="w-full flex-shrink-0 snap-center"><img src={b.imageUrl} alt="banner" className="w-full h-44 object-cover rounded-2xl"/></Link>))}</div><div className="flex justify-center gap-1.5 mt-2">{banners.map((_, idx) => (<button key={idx} onClick={() => { setCurrentBanner(idx); scrollRef.current?.scrollTo({ left: idx * scrollRef.current.clientWidth, behavior: "smooth" }); }} className={`h-1.5 rounded-full ${currentBanner === idx? 'bg-orange-600 w-6' : 'bg-gray-300 w-1.5'}`} />))}</div></>}</div>
