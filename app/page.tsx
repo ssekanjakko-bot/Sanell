@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Coffee, Eye, X, LayoutGrid, Film, ArrowRight, Clock, Phone, ChevronUp } from "lucide-react"
 
-// --- ONLY ADDED: FALLING SNOW ---
+// --- FALLING SNOW ---
 function Snowfall() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -39,7 +39,7 @@ function Snowfall() {
   return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
 }
 
-// --- REPLACED: REAL XMAS LIGHTS + REAL SANTA + REAL TREE + BELLS + FLOWERS ---
+// --- FIXED: LIGHTS + SANTA + TREE + BELLS + FLOWERS - STRAIGHT FROM LINK, NO SAVE ---
 function XmasLights() {
   const colors = ["#FF0000", "#FFD700", "#00FF00", "#00BFFF", "#FF69B4", "#FF8C00"]
   return (
@@ -57,16 +57,15 @@ function XmasTopRight({ onToggleSound, playing }: any) {
   return (
     <div className="fixed top-0 right-0 z-[111] pointer-events-none select-none">
       <div className="relative w-[190px] h-[110px] sm:w-[230px] sm:h-[125px]">
-        {/* REAL TREE PHOTO - your tree image */}
-        <img src="/christmas-tree.png" alt="Christmas Tree" className="absolute left-0 bottom-0 w-[75px] sm:w-[90px] h-[90px] sm:h-[105px] object-contain drop-shadow-xl" />
-        {/* REAL SANTA PHOTO - your Santa image - covers MUBS */}
-        <img src="/santa.png" alt="Santa" className="absolute right-0 top-0 w-[95px] sm:w-[115px] h-[80px] sm:h-[95px] object-cover rounded-xl border-2 border-red-600 bg-white shadow-xl" />
-        {/* REAL BELLS - photo, not emoji */}
+        {/* TREE - STRAIGHT FROM LINK */}
+        <img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=300&q=80" alt="Christmas Tree" className="absolute left-0 bottom-0 w-[75px] sm:w-[90px] h-[90px] sm:h-[105px] object-cover rounded-xl border-2 border-green-600 shadow-xl" />
+        {/* SANTA - STRAIGHT FROM LINK - covers MUBS */}
+        <img src="https://images.unsplash.com/photo-1482517967863-00e15c9b44be?w=300&q=80" alt="Santa" className="absolute right-0 top-0 w-[95px] sm:w-[115px] h-[80px] sm:h-[95px] object-cover rounded-xl border-2 border-red-600 bg-white shadow-xl" />
+        {/* BELLS - STRAIGHT FROM LINK */}
         <img src="https://pngimg.com/d/christmas_bells_PNG8.png" alt="Bells" className="absolute bottom-[2px] left-[78px] sm:left-[92px] w-[38px] h-auto object-contain bell-shake" />
-        {/* REAL FLOWERS - poinsettia photos */}
+        {/* FLOWERS - STRAIGHT FROM LINK */}
         <img src="https://pngimg.com/d/poinsettia_PNG9.png" alt="Christmas Flower" className="absolute top-[2px] left-[68px] sm:left-[80px] w-[30px] h-auto object-contain" />
         <img src="https://pngimg.com/d/poinsettia_PNG9.png" alt="Christmas Flower" className="absolute bottom-[2px] right-[2px] w-[26px] h-auto object-contain" />
-        {/* SOUND BUTTON */}
         <button onClick={onToggleSound} className="absolute bottom-0 right-1 pointer-events-auto bg-red-600 text-white text-[10px] font-black px-2 py-1 rounded-full shadow-lg">
           {playing ? "STOP SOUND" : "PLAY XMAS SOUND"}
         </button>
