@@ -6,50 +6,49 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Coffee, Eye, X, LayoutGrid, Film, ArrowRight, Clock, Phone, ChevronUp } from "lucide-react"
 
-// --- ONLY ADDED: FALLING SNOW ---
+// --- FIXED: REAL ❄️ SNOWFLAKES - NOT DOTS ---
 function Snowfall() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
-    let flakes: any[] = []
-    let raf = 0
-    const resize = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
-    }
-    resize()
-    window.addEventListener("resize", resize)
-    for (let i = 0; i < 120; i++) {
-      flakes.push({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        r: Math.random() * 3 + 1,
-        speed: Math.random() * 1.5 + 0.5,
-        sway: Math.random() * 1,
-        swaySpeed: Math.random() * 0.02 + 0.01,
-      })
-    }
-    const draw = () => {
-      if (!ctx) return
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.fillStyle = "white"
-      flakes.forEach((f) => {
-        ctx.beginPath()
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fill()
-        f.y += f.speed
-        f.x += Math.sin(f.y * f.swaySpeed) * f.sway
-        if (f.y > window.innerHeight) { f.y = -5; f.x = Math.random() * window.innerWidth }
-      })
-      raf = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize) }
+  const flakes = useMemo(() => {
+    return Array.from({ length: 45 }).map((_, i) => ({
+      left: Math.random() * 100,
+      size: 14 + Math.random() * 22,
+      delay: Math.random() * 8,
+      duration: 8 + Math.random() * 8,
+      opacity: 0.6 + Math.random() * 0.4,
+      char: ["❄️", "❄", "✻", "✼"][Math.floor(Math.random() * 4)],
+    }))
   }, [])
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-[100] overflow-hidden">
+      {flakes.map((f, i) => (
+        <span
+          key={i}
+          className="absolute top-[-50px] animate-snowfall"
+          style={{
+            left: `${f.left}%`,
+            fontSize: `${f.size}px`,
+            opacity: f.opacity,
+            animationDelay: `${f.delay}s`,
+            animationDuration: `${f.duration}s`,
+            textShadow: "0 0 10px white",
+          }}
+        >
+          {f.char}
+        </span>
+      ))}
+      <style>{`
+        @keyframes snowfall {
+          0% { transform: translateY(-50px) translateX(0px) rotate(0deg); }
+          25% { transform: translateY(25vh) translateX(20px) rotate(90deg); }
+          50% { transform: translateY(50vh) translateX(-20px) rotate(180deg); }
+          75% { transform: translateY(75vh) translateX(20px) rotate(270deg); }
+          100% { transform: translateY(110vh) translateX(0px) rotate(360deg); }
+        }
+        .animate-snowfall { animation: snowfall linear infinite; }
+      `}</style>
+    </div>
+  )
 }
 
 const CATEGORIES = [
@@ -141,33 +140,22 @@ function BlackMarketBanner({ products, adminSettings, onView, onWhatsApp, router
   )
 }
 
-// --- NEW: PRICE FILTER CARDS - ABOVE TRENDING ---
 function PriceFilterCards({ selectedMax, setSelectedMax, counts }: any) {
   const prices = [50000, 100000, 150000, 200000, 300000, 500000, 750000, 1000000]
   return (
     <div className="px-3 mt-4">
       <h2 className="font-black text-[16px] mb-2.5 text-black px-1">Shop by Price - From 50K to 1M</h2>
       <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
-        <button
-          onClick={() => setSelectedMax(null)}
-          className={`min-w-[170px] max-w-[170px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${selectedMax === null ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}
-        >
+        <button onClick={() => setSelectedMax(null)} className={`min-w-[170px] max-w-[170px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${selectedMax === null ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}>
           <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-[26px] border shrink-0">🌍</div>
           <div><p className="font-bold text-[13px]">All Prices</p><p className="text-[12px] opacity-70">Show everything</p></div>
         </button>
         {prices.map((price) => {
           const isActive = selectedMax === price
           return (
-            <button
-              key={price}
-              onClick={() => setSelectedMax(isActive ? null : price)}
-              className={`min-w-[180px] max-w-[180px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${isActive ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}
-            >
+            <button key={price} onClick={() => setSelectedMax(isActive ? null : price)} className={`min-w-[180px] max-w-[180px] rounded-xl p-3.5 flex items-center gap-3 flex-shrink-0 shadow-sm text-left border ${isActive ? 'bg-black text-white border-black' : 'bg-[#FFF7ED] text-black border-gray-100'}`}>
               <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-[14px] font-black text-[#8B4513] border shrink-0">S</div>
-              <div>
-                <p className="font-bold text-[13px]">Under {price.toLocaleString()}</p>
-                <p className="text-[12px] opacity-70">{counts?.[price] ?? 0} items • Tap to view</p>
-              </div>
+              <div><p className="font-bold text-[13px]">Under {price.toLocaleString()}</p><p className="text-[12px] opacity-70">{counts?.[price] ?? 0} items • Tap to view</p></div>
             </button>
           )
         })}
@@ -355,13 +343,11 @@ function FooterSanel() {
   )
 }
 
-// FIXED ProductViewModal - BOOST BOX REMOVED, VIEW FULL DETAILS KEPT
 function ProductViewModal({ product, onClose, onWhatsApp }: any) {
   const [activeImg, setActiveImg] = useState(product.images?.[0])
   const router = useRouter()
   useEffect(() => { setActiveImg(product.images?.[0]) }, [product])
   const timeLeft = getTimeLeft(product.boosted_until)
-
   return (
     <div className="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl max-w-[420px] w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
@@ -373,7 +359,6 @@ function ProductViewModal({ product, onClose, onWhatsApp }: any) {
           <h2 className="font-bold text-xl mt-2 text-black">{product.title}</h2>
           <p className="font-bold text-2xl mt-1" style={{color: '#B45309'}}>{product.price} UGX</p>
           <p className="text-sm text-gray-600 mt-3 whitespace-pre-wrap">{product.description || "No description"}</p>
-          
           <div className="mt-5 flex flex-col gap-2">
             <button onClick={() => onWhatsApp(product)} className="w-full bg-green-600 text-white py-3.5 rounded-full font-bold">📞 WhatsApp Seller</button>
             <button onClick={() => { onClose(); router.push(`/product/${product.id}`); }} className="w-full bg-black text-white py-3.5 rounded-full font-bold">View Full Details →</button>
