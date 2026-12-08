@@ -8,6 +8,12 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { Image as ImageIcon, Link as LinkIcon, Trash2, Upload, ExternalLink, Check } from "lucide-react"
 
 export default function AdminBanner() {
+  // --- ONLY ADDED: LOCK ---
+  const [unlocked, setUnlocked] = useState(false)
+  const [pin, setPin] = useState("")
+  const [showFaceSetup, setShowFaceSetup] = useState(false)
+  const [faceIdDone, setFaceIdDone] = useState(false)
+
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [link, setLink] = useState("")
@@ -17,12 +23,17 @@ export default function AdminBanner() {
   const MAX_BANNERS = 7
 
   useEffect(() => {
+    if (localStorage.getItem("faceid") === "yes") setFaceIdDone(true)
+  }, [])
+
+  useEffect(() => {
+    if (!unlocked) return
     const q = query(collection(db, 'banners'), orderBy("createdAt", "desc"))
     const unsub = onSnapshot(q, (snap) => {
       setBanners(snap.docs.map(d => ({id: d.id,...d.data()})))
     })
     return () => unsub()
-  }, [])
+  }, [unlocked])
 
   useEffect(() => {
     if(!file){ setPreview(null); return }
@@ -30,6 +41,56 @@ export default function AdminBanner() {
     setPreview(url)
     return ()=> URL.revokeObjectURL(url)
   }, [file])
+
+  // --- ONLY ADDED: 2004 + FACE ID LOGIC ---
+  const checkPin = () => {
+    if (pin === "2004") {
+      if (faceIdDone) setUnlocked(true)
+      else setShowFaceSetup(true)
+    } else alert("Wrong passkey")
+  }
+
+  const setupFaceId = async () => {
+    try {
+      const challenge = new Uint8Array(32)
+      window.crypto.getRandomValues(challenge)
+      const userId = new Uint8Array(32)
+      window.crypto.getRandomValues(userId)
+      const cred: any = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: "Admin", id: window.location.hostname },
+          user: { id: userId, name: "admin", displayName: "Admin" },
+          pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000,
+          attestation: "none",
+        }
+      })
+      if (cred) {
+        localStorage.setItem("faceid", "yes")
+        localStorage.setItem("faceid_id", btoa(String.fromCharCode(...new Uint8Array(cred.rawId))))
+        setFaceIdDone(true)
+        setUnlocked(true)
+      }
+    } catch { alert("Face ID cancelled") }
+  }
+
+  const loginFaceId = async () => {
+    try {
+      const stored = localStorage.getItem("faceid_id")
+      if (!stored) return alert("No Face ID on this phone, use 2004")
+      const challenge = new Uint8Array(32)
+      window.crypto.getRandomValues(challenge)
+      const binary = atob(stored)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+      const res = await navigator.credentials.get({
+        publicKey: { challenge, allowCredentials: [{ id: bytes.buffer, type: "public-key" }], userVerification: "required", timeout: 60000 }
+      })
+      if (res) setUnlocked(true)
+    } catch { alert("Face ID failed, use 2004") }
+  }
 
   const upload = async () => {
     if (!file) return alert("Select image first")
@@ -50,6 +111,33 @@ export default function AdminBanner() {
     await deleteDoc(doc(db, 'banners', id))
   }
 
+  // --- ONLY ADDED: LOCK SCREEN ---
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen bg-[#FDF8F3] flex items-center justify-center p-4">
+        <div className="max-w-sm w-full bg-white border border-black rounded-[24px] p-6 text-center">
+          <h1 className="text-xl font-black text-black">Enter Passkey</h1>
+          {faceIdDone && !showFaceSetup && (
+            <button onClick={loginFaceId} className="w-full mt-5 bg-black text-white py-3.5 rounded-full font-black text-sm">Unlock with Face ID</button>
+          )}
+          {showFaceSetup ? (
+            <div className="mt-5">
+              <p className="font-black text-black">Set Face ID?</p>
+              <button onClick={setupFaceId} className="w-full mt-3 bg-black text-white py-3 rounded-full font-black text-sm">Set Face ID</button>
+              <button onClick={() => setUnlocked(true)} className="w-full mt-2 text-xs font-black underline">Skip</button>
+            </div>
+          ) : (
+            <>
+              <input type="password" value={pin} onChange={e => setPin(e.target.value)} onKeyDown={e => e.key === "Enter" && checkPin()} placeholder="Passkey" className="w-full mt-5 border-2 border-black rounded-full px-5 py-3 text-center font-black text-black focus:outline-none" />
+              <button onClick={checkPin} className="w-full mt-3 bg-black text-white py-3 rounded-full font-black text-sm">Enter →</button>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // --- YOUR ORIGINAL PAGE BELOW - NOT CHANGED ---
   return (
     <div className="min-h-screen bg-[#FDF8F3] p-4">
       <div className="max-w-4xl mx-auto">
