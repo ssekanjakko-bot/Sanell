@@ -39,7 +39,7 @@ function Snowfall() {
   return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
 }
 
-// --- ONLY ADDED: CHRISTMAS LIGHTS + SANTA TOP RIGHT + SOUND ---
+// --- REPLACED: REAL XMAS LIGHTS + REAL SANTA + REAL TREE + BELLS + FLOWERS ---
 function XmasLights() {
   const colors = ["#FF0000", "#FFD700", "#00FF00", "#00BFFF", "#FF69B4", "#FF8C00"]
   return (
@@ -56,25 +56,19 @@ function XmasLights() {
 function XmasTopRight({ onToggleSound, playing }: any) {
   return (
     <div className="fixed top-0 right-0 z-[111] pointer-events-none select-none">
-      <div className="relative w-[150px] h-[78px] sm:w-[185px] sm:h-[86px]">
-        {/* Flowers behind */}
-        <span className="absolute top-1 left-1 text-[22px]">🌺</span>
-        <span className="absolute top-4 left-6 text-[18px]">🌸</span>
-        <span className="absolute top-0 right-10 text-[20px]">🌺</span>
-        <span className="absolute bottom-0 right-1 text-[18px]">🌷</span>
-        {/* Santa - covers MUBS area */}
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 border-2 border-red-600 rounded-full px-2 py-1 shadow-xl flex items-center gap-1 pointer-events-auto">
-          <span className="text-[26px] leading-none">🎅</span>
-          <span className="text-[10px] font-black text-red-600 leading-none">MERRY<br/>XMAS</span>
-          <span className="bell-shake text-[18px]">🔔</span>
-        </div>
-        {/* Bells row */}
-        <div className="absolute bottom-0 left-2 flex gap-1 text-[16px]">
-          <span className="bell-shake">🔔</span><span className="bell-shake" style={{ animationDelay: "0.3s" }}>🔔</span><span className="text-[14px]">🎄</span>
-        </div>
-        {/* Sound button - clickable */}
+      <div className="relative w-[190px] h-[110px] sm:w-[230px] sm:h-[125px]">
+        {/* REAL TREE PHOTO - your tree image */}
+        <img src="/christmas-tree.png" alt="Christmas Tree" className="absolute left-0 bottom-0 w-[75px] sm:w-[90px] h-[90px] sm:h-[105px] object-contain drop-shadow-xl" />
+        {/* REAL SANTA PHOTO - your Santa image - covers MUBS */}
+        <img src="/santa.png" alt="Santa" className="absolute right-0 top-0 w-[95px] sm:w-[115px] h-[80px] sm:h-[95px] object-cover rounded-xl border-2 border-red-600 bg-white shadow-xl" />
+        {/* REAL BELLS - photo, not emoji */}
+        <img src="https://pngimg.com/d/christmas_bells_PNG8.png" alt="Bells" className="absolute bottom-[2px] left-[78px] sm:left-[92px] w-[38px] h-auto object-contain bell-shake" />
+        {/* REAL FLOWERS - poinsettia photos */}
+        <img src="https://pngimg.com/d/poinsettia_PNG9.png" alt="Christmas Flower" className="absolute top-[2px] left-[68px] sm:left-[80px] w-[30px] h-auto object-contain" />
+        <img src="https://pngimg.com/d/poinsettia_PNG9.png" alt="Christmas Flower" className="absolute bottom-[2px] right-[2px] w-[26px] h-auto object-contain" />
+        {/* SOUND BUTTON */}
         <button onClick={onToggleSound} className="absolute bottom-0 right-1 pointer-events-auto bg-red-600 text-white text-[10px] font-black px-2 py-1 rounded-full shadow-lg">
-          {playing ? "🔔 STOP SOUND" : "🎵 PLAY XMAS SOUND"}
+          {playing ? "STOP SOUND" : "PLAY XMAS SOUND"}
         </button>
       </div>
     </div>
@@ -413,7 +407,6 @@ export default function HomePage() {
   const [adminSettings, setAdminSettings] = useState<any>({ showBlackMarket: true, blackMarketMaxPrice: 45000, blackMarketTitle: "BLACK MARKET - Everything ≤ 45K" })
   const [shops, setShops] = useState<any[]>([])
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null)
-  // --- ONLY ADDED: XMAS SOUND STATE ---
   const [xmasPlaying, setXmasPlaying] = useState(false)
   const xmasAudioRef = useRef<HTMLAudioElement | null>(null)
   const router = useRouter()
