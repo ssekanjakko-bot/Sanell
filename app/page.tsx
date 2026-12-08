@@ -6,6 +6,52 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Coffee, Eye, X, LayoutGrid, Film, ArrowRight, Clock, Phone, ChevronUp } from "lucide-react"
 
+// --- ONLY ADDED: FALLING SNOW ---
+function Snowfall() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+    let flakes: any[] = []
+    let raf = 0
+    const resize = () => {
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
+    }
+    resize()
+    window.addEventListener("resize", resize)
+    for (let i = 0; i < 120; i++) {
+      flakes.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 3 + 1,
+        speed: Math.random() * 1.5 + 0.5,
+        sway: Math.random() * 1,
+        swaySpeed: Math.random() * 0.02 + 0.01,
+      })
+    }
+    const draw = () => {
+      if (!ctx) return
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = "white"
+      flakes.forEach((f) => {
+        ctx.beginPath()
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
+        ctx.fill()
+        f.y += f.speed
+        f.x += Math.sin(f.y * f.swaySpeed) * f.sway
+        if (f.y > window.innerHeight) { f.y = -5; f.x = Math.random() * window.innerWidth }
+      })
+      raf = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize) }
+  }, [])
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
+}
+
 const CATEGORIES = [
   {name: 'All', icon: '🌐'},
   {name: 'Phones', icon: '📱'},
@@ -389,6 +435,7 @@ export default function HomePage() {
   const handleWhatsApp = (product: any) => { let phone = product.whatsapp || product.whatsApp || product.WhatsApp; if(!phone) return alert("Seller did not add WhatsApp number"); let cleanPhone = phone.toString().replace(/\D/g, ''); if(cleanPhone.startsWith('0')) cleanPhone = '256' + cleanPhone.substring(1); else if(!cleanPhone.startsWith('256')) cleanPhone = '256' + cleanPhone; const imageUrl = product.images?.[0] || ''; const message = `Hello! 👋\n\nI'm interested in this from *SANEL* 🛒\n\n📦 *${product.title}*\n💰 Price: ${product.price} UGX\n📂 Category: ${product.category}\n🖼️ Image: ${imageUrl}\n\nIs it still available?\n\nFrom sanel-ug.online`; window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank') }
   return (
     <div className="min-h-screen bg-[#FDF8F3] relative">
+      <Snowfall />
       <div className="bg-white sticky top-0 z-20 shadow-sm"><div className="max-w-[1280px] mx-auto w-full"><div className="p-3 flex justify-between items-center"><div className="flex items-center gap-2"><button onClick={() => setShowMenu(true)} className="bg-black text-white w-9 h-9 rounded-full flex items-center justify-center shadow-md"><LayoutGrid size={18} /></button><span className="font-bold text-lg" style={{color: '#8B4513'}}>Sanel Ug</span><Link href="/about" className="text-xs text-gray-500 ml-1">About</Link></div><div className="flex gap-1.5 text-xs items-center">{selectedCategory!=='All' && <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-[10px] font-bold">{selectedCategory}</span>}<Link href="/support" className="bg-black text-white px-2 py-1 rounded-md">Support</Link><select className="bg-black text-white px-2 py-1 rounded-md"><option>MUBS</option></select></div></div><div className="px-3 pb-3"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className="w-full bg-[#1a1a1a] text-white rounded-lg p-3 text-sm placeholder:text-gray-400" /></div></div></div>
       <div className="max-w-[1280px] mx-auto w-full">
         {showMenu && (<div className="fixed inset-0 bg-black/60 z-[999] flex"><div className="bg-white w-[85%] max-w-[330px] h-full overflow-y-auto"><div className="p-4 flex justify-between items-center border-b sticky top-0 bg-white z-10"><span className="font-black text-[16px]">Sanel Menu</span><button onClick={() => setShowMenu(false)} className="bg-black text-white w-8 h-8 rounded-full flex items-center justify-center"><X size={16}/></button></div><div className="p-3"><p className="text-[10px] font-bold text-gray-400 tracking-widest mb-2">NAVIGATION</p><div className="grid grid-cols-2 gap-2">{BOTTOM_NAV.map(n => (<button key={n.name} onClick={() => { router.push(n.href); setShowMenu(false) }} className="bg-[#FDF8F3] border rounded-xl p-3 flex items-center gap-2 font-bold text-[12px] text-black"><span className="text-[18px]">{n.icon}</span>{n.name}</button>))}<Link href="/sell" onClick={() => setShowMenu(false)} className="bg-black text-white rounded-xl p-3 flex items-center gap-2 font-bold text-[12px]"><span>💰</span>Sell</Link><Link href="/movies" onClick={() => setShowMenu(false)} className="bg-gray-900 text-white rounded-xl p-3 flex items-center gap-2 font-bold text-[12px]"><span>🎬</span>Movies</Link></div></div><div className="p-3 border-t mt-2"><p className="text-[10px] font-bold text-gray-400 tracking-widest mb-2">ALL CATEGORIES</p><div className="grid grid-cols-3 gap-2">{CATEGORIES.map(cat => (<button key={cat.name} onClick={() => { setSelectedCategory(cat.name); setShowMenu(false) }} className={`flex flex-col items-center gap-1 p-3 rounded-xl text-xs font-bold ${selectedCategory===cat.name?'bg-orange-600 text-white':'bg-white border shadow-sm text-gray-700'}`}><span className="text-xl">{cat.icon}</span><span className="text-[10px] text-center leading-tight">{cat.name}</span></button>))}</div></div></div><div className="flex-1" onClick={() => setShowMenu(false)}></div></div>)}
