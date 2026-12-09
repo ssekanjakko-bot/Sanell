@@ -1,54 +1,60 @@
 "use client"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { db } from "@/lib/firebase"
-import { collection, onSnapshot, query, orderBy, where, doc, Timestamp } from "firebase/firestore"
+import { collection, onSnapshot, query, orderBy, where, doc, Timestamp, limit } from "firebase/firestore"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Coffee, Eye, X, LayoutGrid, Film, ArrowRight, Clock, Phone, ChevronUp } from "lucide-react"
 
-// --- FIXED: REAL ❄️ SNOWFLAKES - NOT DOTS ---
+// --- FIXED: FAST ❄️ SNOW - CANVAS, NOT 45 SPANS ---
 function Snowfall() {
-  const flakes = useMemo(() => {
-    return Array.from({ length: 45 }).map((_, i) => ({
-      left: Math.random() * 100,
-      size: 14 + Math.random() * 22,
-      delay: Math.random() * 8,
-      duration: 8 + Math.random() * 8,
-      opacity: 0.6 + Math.random() * 0.4,
-      char: ["❄️", "❄", "✻", "✼"][Math.floor(Math.random() * 4)],
-    }))
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+    let raf = 0
+    let flakes: any[] = []
+    const chars = ["❄", "❄️", "✻"]
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight }
+    resize()
+    window.addEventListener("resize", resize)
+    const count = window.innerWidth < 500 ? 22 : 30
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        size: 12 + Math.random() * 14,
+        speed: 0.6 + Math.random() * 1,
+        sway: Math.random() * 1,
+        swaySpeed: 0.01 + Math.random() * 0.01,
+        char: chars[Math.floor(Math.random() * chars.length)],
+        rot: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 0.5,
+      })
+    }
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      flakes.forEach((f) => {
+        ctx.save()
+        ctx.translate(f.x, f.y)
+        ctx.rotate((f.rot * Math.PI) / 180)
+        ctx.font = `${f.size}px sans-serif`
+        ctx.globalAlpha = 0.85
+        ctx.fillText(f.char, 0, 0)
+        ctx.restore()
+        f.y += f.speed
+        f.x += Math.sin(f.y * f.swaySpeed) * f.sway
+        f.rot += f.rotSpeed
+        if (f.y > window.innerHeight + 30) { f.y = -20; f.x = Math.random() * window.innerWidth }
+      })
+      raf = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize) }
   }, [])
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-[100] overflow-hidden">
-      {flakes.map((f, i) => (
-        <span
-          key={i}
-          className="absolute top-[-50px] animate-snowfall"
-          style={{
-            left: `${f.left}%`,
-            fontSize: `${f.size}px`,
-            opacity: f.opacity,
-            animationDelay: `${f.delay}s`,
-            animationDuration: `${f.duration}s`,
-            textShadow: "0 0 10px white",
-          }}
-        >
-          {f.char}
-        </span>
-      ))}
-      <style>{`
-        @keyframes snowfall {
-          0% { transform: translateY(-50px) translateX(0px) rotate(0deg); }
-          25% { transform: translateY(25vh) translateX(20px) rotate(90deg); }
-          50% { transform: translateY(50vh) translateX(-20px) rotate(180deg); }
-          75% { transform: translateY(75vh) translateX(20px) rotate(270deg); }
-          100% { transform: translateY(110vh) translateX(0px) rotate(360deg); }
-        }
-        .animate-snowfall { animation: snowfall linear infinite; }
-      `}</style>
-    </div>
-  )
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
 }
 
 const CATEGORIES = [
@@ -106,7 +112,7 @@ function BlackMarketCard({ p, onView, onWhatsApp }: any){
           <span className="text-[11px] font-black text-black">{priceNum.toLocaleString()}</span>
         </div>
         <div className="mt-2 bg-white rounded-[10px] overflow-hidden h-[90px] relative">
-          <img src={p.images?.[0]} className="w-full h-full object-cover" />
+          <img src={p.images?.[0]} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           <button onClick={()=>onView(p)} className="absolute top-1 right-1 bg-black/60 text-white w-6 h-6 rounded-full flex items-center justify-center"><Eye size={10}/></button>
         </div>
         <button onClick={()=>onWhatsApp(p)} className="mt-2 bg-black text-white text-[10px] font-bold py-1.5 rounded-full">Shop Now →</button>
@@ -203,7 +209,7 @@ function TrendingSection({ products, onView, onWhatsApp }: any) {
             const pkgLabel = dur === 14? '14D KING' : dur === 7? '7D' : dur === 3? '3D' : '24H'
             return (
               <div key={p.id} className="min-w-[145px] max-w-[145px] bg-white border border-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                <div className="relative"><img src={p.images?.[0]} className="w-full h-32 object-cover" /><span className="absolute top-1.5 left-1.5 bg-yellow-400 text-black text-[7px] font-black px-2 py-0.5 rounded-full">{pkgLabel} BOOSTED</span><button onClick={() => onView(p)} className="absolute top-1.5 right-1.5 bg-black/60 text-white w-6 h-6 rounded-full flex items-center justify-center"><Eye size={10} /></button>{p.images?.length > 1 && <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">+{p.images.length}</span>}</div>
+                <div className="relative"><img src={p.images?.[0]} loading="lazy" decoding="async" className="w-full h-32 object-cover" /><span className="absolute top-1.5 left-1.5 bg-yellow-400 text-black text-[7px] font-black px-2 py-0.5 rounded-full">{pkgLabel} BOOSTED</span><button onClick={() => onView(p)} className="absolute top-1.5 right-1.5 bg-black/60 text-white w-6 h-6 rounded-full flex items-center justify-center"><Eye size={10} /></button>{p.images?.length > 1 && <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">+{p.images.length}</span>}</div>
                 <div className="p-2"><p className="font-bold text-[11px] text-black line-clamp-2 min-h-[28px]">{p.title}</p><p className="font-black text-[13px] mt-1" style={{color: '#B45309'}}>{p.price} UGX</p>{timeLeft && <p className="text-[9px] mt-1 font-bold flex items-center gap-1 text-red-600 bg-red-50 px-1.5 py-0.5 rounded-full w-fit"><Clock size={10}/> {timeLeft}</p>}<button onClick={() => onWhatsApp(p)} className="w-full mt-1.5 bg-green-500 text-white text-[10px] py-1.5 rounded-md font-bold">WhatsApp</button></div>
               </div>
             )
@@ -278,7 +284,7 @@ function CategoryRow({ title, icon, products, onView, onWhatsApp, onSeeAll, shop
                 <Link key={shop.id} href={`/shop/${shop.id}`} className="min-w-[235px] max-w-[235px] bg-white border border-black/10 rounded-[20px] p-4 flex-shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-md transition">
                   <div className="flex gap-3 items-start">
                     <div className="relative shrink-0">
-                      {logo? <img src={logo} className="w-[52px] h-[52px] rounded-full object-cover border border-black/10" alt={shop.shopName} /> : <div className="w-[52px] h-[52px] rounded-full bg-black text-[#FFD60A] flex items-center justify-center font-black text-[20px]">{shop.shopName?.[0]?.toUpperCase()}</div>}
+                      {logo? <img src={logo} loading="lazy" decoding="async" className="w-[52px] h-[52px] rounded-full object-cover border border-black/10" alt={shop.shopName} /> : <div className="w-[52px] h-[52px] rounded-full bg-black text-[#FFD60A] flex items-center justify-center font-black text-[20px]">{shop.shopName?.[0]?.toUpperCase()}</div>}
                       <span className="absolute -bottom-1 -right-1 w-[18px] h-[18px] bg-white rounded-full flex items-center justify-center border border-black/10"><span className="w-[14px] h-[14px] bg-[#1D9BF0] rounded-full flex items-center justify-center text-white text-[8px]">✓</span></span>
                     </div>
                     <div className="flex-1 min-w-0">
@@ -299,7 +305,7 @@ function CategoryRow({ title, icon, products, onView, onWhatsApp, onSeeAll, shop
       <div className="px-3 flex gap-3 overflow-x-auto scrollbar-hide">
         {products.slice(0,3).map((p: any) => (
           <div key={p.id} className="min-w-[168px] max-w-[168px] bg-white rounded-[20px] overflow-hidden border border-[#E8DCC8] shadow-[0_8px_24px_rgba(0,0,0,0.06)] flex-shrink-0">
-            <div className="relative w-full h-40 bg-[#FDF8F3]"><img src={p.images?.[0]} className="w-full h-40 object-cover" /><button onClick={() => onView(p)} className="absolute top-2 right-2 bg-black/60 text-white w-7 h-7 rounded-full flex items-center justify-center"><Eye size={12} /></button>{p.images?.length > 1 && <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">+{p.images.length} pics</span>}{p.is_boosted && <span className="absolute top-2 left-2 bg-yellow-400 text-black text-[8px] font-bold px-2 py-0.5 rounded-full">BOOSTED</span>}</div>
+            <div className="relative w-full h-40 bg-[#FDF8F3]"><img src={p.images?.[0]} loading="lazy" decoding="async" className="w-full h-40 object-cover" /><button onClick={() => onView(p)} className="absolute top-2 right-2 bg-black/60 text-white w-7 h-7 rounded-full flex items-center justify-center"><Eye size={12} /></button>{p.images?.length > 1 && <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">+{p.images.length} pics</span>}{p.is_boosted && <span className="absolute top-2 left-2 bg-yellow-400 text-black text-[8px] font-bold px-2 py-0.5 rounded-full">BOOSTED</span>}</div>
             <div className="p-3"><p className="text-[10px] bg-[#F5EBDD] text-[#8B5E2E] w-fit px-2.5 py-1 rounded-full mb-1.5 font-bold tracking-wide">{p.category}</p><p className="font-serif font-bold text-[13px] line-clamp-2 min-h-[34px] text-[#1A1A1A] leading-snug">{p.title}</p><p className="font-serif font-bold text-[14px] mt-1.5 tracking-wide" style={{color: '#9A6B2E'}}>{p.price} UGX</p><button onClick={() => onWhatsApp(p)} className="w-full mt-2.5 bg-[#075E54] text-white text-[11px] py-2.5 rounded-[12px] font-bold border border-[#C9A86A] flex items-center justify-center gap-1.5">💬 Chat on WhatsApp</button></div>
           </div>
         ))}
@@ -353,7 +359,7 @@ function ProductViewModal({ product, onClose, onWhatsApp }: any) {
       <div className="bg-white rounded-2xl max-w-[420px] w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} className="absolute top-3 right-3 bg-black text-white w-8 h-8 rounded-full flex items-center justify-center z-20"><X size={16} /></button>
         <div className="relative bg-gray-100"><img src={activeImg} className="w-full h-80 object-contain bg-gray-100" /><div className="absolute bottom-2 left-2 bg-black/70 text-white text-[11px] px-3 py-1 rounded-full font-bold">{product.images?.findIndex((i:string)=>i===activeImg)+1} / {product.images?.length} pics</div>{timeLeft && <div className="absolute bottom-2 right-2 bg-red-600 text-white text-[11px] px-3 py-1 rounded-full font-bold flex items-center gap-1"><Clock size={12}/>{timeLeft}</div>}</div>
-        {product.images?.length > 1 && <div className="flex gap-2 p-2 overflow-x-auto bg-white">{product.images.map((img: string, idx: number) => (<button key={idx} onClick={() => setActiveImg(img)} className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 ${activeImg === img? 'border-orange-600' : 'border-transparent opacity-70'}`}><img src={img} className="w-full h-full object-cover" /></button>))}</div>}
+        {product.images?.length > 1 && <div className="flex gap-2 p-2 overflow-x-auto bg-white">{product.images.map((img: string, idx: number) => (<button key={idx} onClick={() => setActiveImg(img)} className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 ${activeImg === img? 'border-orange-600' : 'border-transparent opacity-70'}`}><img src={img} loading="lazy" decoding="async" className="w-full h-full object-cover" /></button>))}</div>}
         <div className="p-4">
           <span className="bg-orange-100 text-orange-700 text-xs px-2 py-1 rounded-md font-bold">{product.category} • {product.images?.length} pics {product.is_boosted? `• ${timeLeft}`: ''}</span>
           <h2 className="font-bold text-xl mt-2 text-black">{product.title}</h2>
@@ -385,12 +391,13 @@ export default function HomePage() {
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null)
   const router = useRouter()
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const q = query(collection(db, 'banners'), orderBy("createdAt", "desc")); const unsub = onSnapshot(q, (snap) => setBanners(snap.docs.map(d => ({id: d.id,...d.data()})))); return () => unsub()}, [])
+  useEffect(() => { const q = query(collection(db, 'banners'), orderBy("createdAt", "desc"), limit(5)); const unsub = onSnapshot(q, (snap) => setBanners(snap.docs.map(d => ({id: d.id,...d.data()})))); return () => unsub()}, [])
   useEffect(() => { const el = scrollRef.current; if (!el || banners.length <= 1) return; const handleScroll = () => setCurrentBanner(Math.round(el.scrollLeft / el.clientWidth)); el.addEventListener('scroll', handleScroll); let i = 0; const timer = setInterval(() => { i = (i + 1) % banners.length; if(el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); }, 3500); return () => { clearInterval(timer); el.removeEventListener('scroll', handleScroll); }}, [banners.length]);
-  useEffect(() => { const q = query(collection(db, 'products'), orderBy("createdAt", "desc")); const unsub = onSnapshot(q, (snap) => { setProducts(snap.docs.map(d => ({ id: d.id,...d.data() }))); setLoading(false) }); return () => unsub()}, [])
-  useEffect(() => { const q = query(collection(db, 'products'), where("is_boosted", "==", true)); const unsub = onSnapshot(q, (snap) => { const now = new Date(); const boosted = snap.docs.map(d => ({ id: d.id,...d.data() } as any)).filter((p: any) => p.boosted_until && p.boosted_until.toDate() > now).sort((a: any, b: any) => b.boosted_at.toDate() - a.boosted_at.toDate()).slice(0, 30); setBoostedProducts(boosted)}); return () => unsub()}, [])
+  // FIXED: limit(60) - was loading ALL products before
+  useEffect(() => { const q = query(collection(db, 'products'), orderBy("createdAt", "desc"), limit(60)); const unsub = onSnapshot(q, (snap) => { setProducts(snap.docs.map(d => ({ id: d.id,...d.data() }))); setLoading(false) }); return () => unsub()}, [])
+  useEffect(() => { const q = query(collection(db, 'products'), where("is_boosted", "==", true), limit(20)); const unsub = onSnapshot(q, (snap) => { const now = new Date(); const boosted = snap.docs.map(d => ({ id: d.id,...d.data() } as any)).filter((p: any) => p.boosted_until && p.boosted_until.toDate() > now).sort((a: any, b: any) => b.boosted_at.toDate() - a.boosted_at.toDate()).slice(0, 20); setBoostedProducts(boosted)}); return () => unsub()}, [])
   useEffect(()=>{ const unsub = onSnapshot(doc(db, "admin_settings", "homepage"), (snap)=>{ if(snap.exists()) setAdminSettings((prev:any)=>({...prev,...snap.data()})) }); return ()=>unsub() }, [])
-  useEffect(()=>{ const q = query(collection(db, 'shops'), where('is_active','==',true)); const unsub = onSnapshot(q, (snap)=>{ const now = Timestamp.now(); const all = snap.docs.map(d=>({id:d.id,...d.data()} as any)); const valid = all.filter((s:any)=>!s.paid_until || s.paid_until.seconds > now.seconds); setShops(valid) }); return ()=>unsub() }, [])
+  useEffect(()=>{ const q = query(collection(db, 'shops'), where('is_active','==',true), limit(30)); const unsub = onSnapshot(q, (snap)=>{ const now = Timestamp.now(); const all = snap.docs.map(d=>({id:d.id,...d.data()} as any)); const valid = all.filter((s:any)=>!s.paid_until || s.paid_until.seconds > now.seconds); setShops(valid) }); return ()=>unsub() }, [])
 
   const isUnderPrice = (p:any, max:number | null) => {
     if(!max) return true
@@ -416,7 +423,6 @@ export default function HomePage() {
   const blackMarketProducts = useMemo(()=>{ const max = adminSettings.blackMarketMaxPrice || 45000; return products.filter((p:any)=>{ const num = Number(String(p.price).replace(/,/g,'')); return!isNaN(num) && num > 0 && num <= max && isUnderPrice(p, selectedMaxPrice) }).sort((a:any,b:any)=> Number(String(a.price).replace(/,/g,'')) - Number(String(b.price).replace(/,/g,''))) }, [products, adminSettings.blackMarketMaxPrice, selectedMaxPrice])
   const getProductsByCat = (catName: string) => products.filter(p => p.category === catName && p.title?.toLowerCase().includes(search.toLowerCase()) && isUnderPrice(p, selectedMaxPrice))
   const getShopsByCat = (catName: string) => shops.filter((s:any)=> s.categories?.includes(catName))
-  const shopsForSelected = useMemo(()=> selectedCategory==='All'? [] : getShopsByCat(selectedCategory), [shops, selectedCategory])
   const handleWhatsApp = (product: any) => { let phone = product.whatsapp || product.whatsApp || product.WhatsApp; if(!phone) return alert("Seller did not add WhatsApp number"); let cleanPhone = phone.toString().replace(/\D/g, ''); if(cleanPhone.startsWith('0')) cleanPhone = '256' + cleanPhone.substring(1); else if(!cleanPhone.startsWith('256')) cleanPhone = '256' + cleanPhone; const imageUrl = product.images?.[0] || ''; const message = `Hello! 👋\n\nI'm interested in this from *SANEL* 🛒\n\n📦 *${product.title}*\n💰 Price: ${product.price} UGX\n📂 Category: ${product.category}\n🖼️ Image: ${imageUrl}\n\nIs it still available?\n\nFrom sanel-ug.online`; window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank') }
   return (
     <div className="min-h-screen bg-[#FDF8F3] relative">
@@ -424,12 +430,12 @@ export default function HomePage() {
       <div className="bg-white sticky top-0 z-20 shadow-sm"><div className="max-w-[1280px] mx-auto w-full"><div className="p-3 flex justify-between items-center"><div className="flex items-center gap-2"><button onClick={() => setShowMenu(true)} className="bg-black text-white w-9 h-9 rounded-full flex items-center justify-center shadow-md"><LayoutGrid size={18} /></button><span className="font-bold text-lg" style={{color: '#8B4513'}}>Sanel Ug</span><Link href="/about" className="text-xs text-gray-500 ml-1">About</Link></div><div className="flex gap-1.5 text-xs items-center">{selectedCategory!=='All' && <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-[10px] font-bold">{selectedCategory}</span>}<Link href="/support" className="bg-black text-white px-2 py-1 rounded-md">Support</Link><select className="bg-black text-white px-2 py-1 rounded-md"><option>MUBS</option></select></div></div><div className="px-3 pb-3"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className="w-full bg-[#1a1a1a] text-white rounded-lg p-3 text-sm placeholder:text-gray-400" /></div></div></div>
       <div className="max-w-[1280px] mx-auto w-full">
         {showMenu && (<div className="fixed inset-0 bg-black/60 z-[999] flex"><div className="bg-white w-[85%] max-w-[330px] h-full overflow-y-auto"><div className="p-4 flex justify-between items-center border-b sticky top-0 bg-white z-10"><span className="font-black text-[16px]">Sanel Menu</span><button onClick={() => setShowMenu(false)} className="bg-black text-white w-8 h-8 rounded-full flex items-center justify-center"><X size={16}/></button></div><div className="p-3"><p className="text-[10px] font-bold text-gray-400 tracking-widest mb-2">NAVIGATION</p><div className="grid grid-cols-2 gap-2">{BOTTOM_NAV.map(n => (<button key={n.name} onClick={() => { router.push(n.href); setShowMenu(false) }} className="bg-[#FDF8F3] border rounded-xl p-3 flex items-center gap-2 font-bold text-[12px] text-black"><span className="text-[18px]">{n.icon}</span>{n.name}</button>))}<Link href="/sell" onClick={() => setShowMenu(false)} className="bg-black text-white rounded-xl p-3 flex items-center gap-2 font-bold text-[12px]"><span>💰</span>Sell</Link><Link href="/movies" onClick={() => setShowMenu(false)} className="bg-gray-900 text-white rounded-xl p-3 flex items-center gap-2 font-bold text-[12px]"><span>🎬</span>Movies</Link></div></div><div className="p-3 border-t mt-2"><p className="text-[10px] font-bold text-gray-400 tracking-widest mb-2">ALL CATEGORIES</p><div className="grid grid-cols-3 gap-2">{CATEGORIES.map(cat => (<button key={cat.name} onClick={() => { setSelectedCategory(cat.name); setShowMenu(false) }} className={`flex flex-col items-center gap-1 p-3 rounded-xl text-xs font-bold ${selectedCategory===cat.name?'bg-orange-600 text-white':'bg-white border shadow-sm text-gray-700'}`}><span className="text-xl">{cat.icon}</span><span className="text-[10px] text-center leading-tight">{cat.name}</span></button>))}</div></div></div><div className="flex-1" onClick={() => setShowMenu(false)}></div></div>)}
-        <div className="px-3 pt-2">{banners.length > 0 && <><div ref={scrollRef} className="flex overflow-x-auto scroll-smooth rounded-2xl snap-x snap-mandatory scrollbar-hide">{banners.map((b) => (<Link key={b.id} href={b.link || "/"} className="w-full flex-shrink-0 snap-center"><img src={b.imageUrl} alt="banner" className="w-full h-44 object-cover rounded-2xl"/></Link>))}</div><div className="flex justify-center gap-1.5 mt-2">{banners.map((_, idx) => (<button key={idx} onClick={() => { setCurrentBanner(idx); scrollRef.current?.scrollTo({ left: idx * scrollRef.current.clientWidth, behavior: "smooth" }); }} className={`h-1.5 rounded-full ${currentBanner === idx? 'bg-orange-600 w-6' : 'bg-gray-300 w-1.5'}`} />))}</div></>}</div>
+        <div className="px-3 pt-2">{banners.length > 0 && <><div ref={scrollRef} className="flex overflow-x-auto scroll-smooth rounded-2xl snap-x snap-mandatory scrollbar-hide">{banners.map((b) => (<Link key={b.id} href={b.link || "/"} className="w-full flex-shrink-0 snap-center"><img src={b.imageUrl} loading="lazy" decoding="async" alt="banner" className="w-full h-44 object-cover rounded-2xl"/></Link>))}</div><div className="flex justify-center gap-1.5 mt-2">{banners.map((_, idx) => (<button key={idx} onClick={() => { setCurrentBanner(idx); scrollRef.current?.scrollTo({ left: idx * scrollRef.current.clientWidth, behavior: "smooth" }); }} className={`h-1.5 rounded-full ${currentBanner === idx? 'bg-orange-600 w-6' : 'bg-gray-300 w-1.5'}`} />))}</div></>}</div>
         <PriceFilterCards selectedMax={selectedMaxPrice} setSelectedMax={setSelectedMaxPrice} counts={priceCounts} />
         <TrendingSection products={filteredBoosted} onView={setViewProduct} onWhatsApp={handleWhatsApp} />
         <SanelBestPicksSection />
         <div className="p-3 pb-0"><h2 className="font-black text-[18px] text-black">{selectedCategory === 'All'? 'Shop by Category' : `${selectedCategory} (${filteredProducts.length})`}{selectedCategory!== 'All' && <button onClick={() => setSelectedCategory('All')} className="ml-3 bg-black text-white text-[11px] px-3 py-1 rounded-full">Back</button>}</h2></div>
-        {loading? <p className="p-3">Loading...</p> : selectedCategory === 'All'? (<>{HOME_CATEGORIES.map((cat, idx) => { const catProducts = getProductsByCat(cat.name); if(catProducts.length === 0) return null; const catShops = getShopsByCat(cat.name); return (<div key={cat.name}><CategoryRow title={cat.name} icon={cat.icon} products={catProducts} shops={catShops} onView={setViewProduct} onWhatsApp={handleWhatsApp} onSeeAll={() => { setSelectedCategory(cat.name); window.scrollTo({top: 0, behavior: 'smooth'}) }} /><PromoStrip catName={cat.name} catIndex={idx} setCategory={setSelectedCategory} router={router} />{idx === 1 && <BlackMarketBanner products={blackMarketProducts} adminSettings={adminSettings} onView={setViewProduct} onWhatsApp={handleWhatsApp} router={router} />}</div>)})}</>) : (<><div className="p-3"><div className="grid grid-cols-2 gap-3">{filteredProducts.map(p => (<div key={p.id} className="bg-white rounded-lg shadow-sm overflow-hidden border"><div className="relative w-full h-40 bg-gray-100"><img src={p.images?.[0]} className="w-full h-40 object-cover" /><button onClick={() => setViewProduct(p)} className="absolute top-2 right-2 bg-black/60 text-white w-8 h-8 rounded-full flex items-center justify-center"><Eye size={14} /></button>{p.images?.length > 1 && <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">+{p.images.length} pics</span>}</div><div className="p-2"><p className="text-[10px] bg-orange-100 text-orange-800 w-fit px-2 py-0.5 rounded-md mb-1 font-bold">{p.category}</p><p className="font-bold text-[14px] line-clamp-2 text-black">{p.title}</p><p className="font-black text-[15px] mt-1" style={{color: '#B45309'}}>{p.price} UGX</p><button onClick={() => handleWhatsApp(p)} className="w-full mt-2 bg-green-500 text-white text-sm py-2.5 rounded-md font-bold">WhatsApp</button></div></div>))}</div></div></>)}
+        {loading? <p className="p-3">Loading...</p> : selectedCategory === 'All'? (<>{HOME_CATEGORIES.map((cat, idx) => { const catProducts = getProductsByCat(cat.name); if(catProducts.length === 0) return null; const catShops = getShopsByCat(cat.name); return (<div key={cat.name}><CategoryRow title={cat.name} icon={cat.icon} products={catProducts} shops={catShops} onView={setViewProduct} onWhatsApp={handleWhatsApp} onSeeAll={() => { setSelectedCategory(cat.name); window.scrollTo({top: 0, behavior: 'smooth'}) }} /><PromoStrip catName={cat.name} catIndex={idx} setCategory={setSelectedCategory} router={router} />{idx === 1 && <BlackMarketBanner products={blackMarketProducts} adminSettings={adminSettings} onView={setViewProduct} onWhatsApp={handleWhatsApp} router={router} />}</div>)})}</>) : (<><div className="p-3"><div className="grid grid-cols-2 gap-3">{filteredProducts.map(p => (<div key={p.id} className="bg-white rounded-lg shadow-sm overflow-hidden border"><div className="relative w-full h-40 bg-gray-100"><img src={p.images?.[0]} loading="lazy" decoding="async" className="w-full h-40 object-cover" /><button onClick={() => setViewProduct(p)} className="absolute top-2 right-2 bg-black/60 text-white w-8 h-8 rounded-full flex items-center justify-center"><Eye size={14} /></button>{p.images?.length > 1 && <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">+{p.images.length} pics</span>}</div><div className="p-2"><p className="text-[10px] bg-orange-100 text-orange-800 w-fit px-2 py-0.5 rounded-md mb-1 font-bold">{p.category}</p><p className="font-bold text-[14px] line-clamp-2 text-black">{p.title}</p><p className="font-black text-[15px] mt-1" style={{color: '#B45309'}}>{p.price} UGX</p><button onClick={() => handleWhatsApp(p)} className="w-full mt-2 bg-green-500 text-white text-sm py-2.5 rounded-md font-bold">WhatsApp</button></div></div>))}</div></div></>)}
         {selectedMaxPrice && filteredProducts.length === 0 && !loading && (
           <div className="mx-3 mt-5 bg-white border rounded-xl p-4 text-center">
             <p className="font-black text-[15px]">No items under {selectedMaxPrice.toLocaleString()} UGX yet</p>
