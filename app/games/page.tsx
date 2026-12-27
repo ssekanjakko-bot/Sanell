@@ -3,16 +3,19 @@ import { useState, useEffect, useRef } from "react";
 import { Chessboard } from "react-chessboard";
 import { Chess } from "chess.js";
 
-type Game = "menu" | "tictac" | "ludo" | "memory" | "snake" | "target" | "rps" | "2048" | "snakes" | "chess" | "draft";
+type Game = "menu" | "tictac" | "ludo" | "memory" | "snake" | "target" | "rps" | "2048" | "snakes" | "chess" | "draft" | "uganda";
 
 export default function GameMachine() {
   const [game, setGame] = useState<Game>("menu");
   const [points, setPoints] = useState(0);
-  const [levels, setLevels] = useState({tictac:1,ludo:1,memory:1,snake:1,target:1,rps:1,snake2048:1,snakes:1,chess:1,draft:1});
+  const [levels, setLevels] = useState({tictac:1,ludo:1,memory:1,snake:1,target:1,rps:1,snake2048:1,snakes:1,chess:1,draft:1,uganda:1});
 
   useEffect(() => {
     setPoints(Number(localStorage.getItem("sanelPoints") || 0));
-    setLevels(JSON.parse(localStorage.getItem("sanelLevels") || JSON.stringify(levels)));
+    try {
+      const saved = JSON.parse(localStorage.getItem("sanelLevels") || "{}");
+      setLevels((prev) => ({...prev, ...saved}));
+    } catch {}
   }, []);
   useEffect(() => localStorage.setItem("sanelPoints", points.toString()), [points]);
   useEffect(() => localStorage.setItem("sanelLevels", JSON.stringify(levels)), [levels]);
@@ -31,6 +34,7 @@ export default function GameMachine() {
   if(game === "snakes") return <Snakes setGame={setGame} points={points} setPoints={setPoints} level={levels.snakes} updateLevel={()=>updateLevel("snakes")} getPoints={getPoints} />
   if(game === "chess") return <ChessReal setGame={setGame} points={points} setPoints={setPoints} level={levels.chess} updateLevel={()=>updateLevel("chess")} getPoints={getPoints} />
   if(game === "draft") return <DraftReal setGame={setGame} points={points} setPoints={setPoints} level={levels.draft} updateLevel={()=>updateLevel("draft")} getPoints={getPoints} />
+  if(game === "uganda") return <UgandaStory setGame={setGame} points={points} setPoints={setPoints} level={levels.uganda} updateLevel={()=>updateLevel("uganda")} getPoints={getPoints} />
 }
 
 function BackBtn({setGame}:{setGame:any}){ return <button onClick={() => setGame("menu")} className="mb-4 px-3 py-1 bg-gray-700 rounded">← Back</button> }
@@ -38,6 +42,7 @@ function BackBtn({setGame}:{setGame:any}){ return <button onClick={() => setGame
 // MENU
 function Menu({setGame, points, levels}:any){
   const games = [
+    {id:"uganda", name:"Uganda Story", emoji:"🌾🇺🇬", level:levels.uganda},
     {id:"chess", name:"Chess", emoji:"♟️", level:levels.chess},
     {id:"draft", name:"Draft", emoji:"👑", level:levels.draft},
     {id:"snakes", name:"Snakes & Ladders", emoji:"🐍🪜", level:levels.snakes},
@@ -59,7 +64,6 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
   const [message, setMessage] = useState("");
   const [soundOn, setSoundOn] = useState(false);
 
-  // SOUNDS - only create after first click
   const moveSound = useRef<HTMLAudioElement | null>(null);
   const captureSound = useRef<HTMLAudioElement | null>(null);
   const winSound = useRef<HTMLAudioElement | null>(null);
@@ -86,7 +90,6 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
   function botMove(){
     const moves = game.moves({verbose:true});
     if(moves.length===0) return check();
-
     let move;
     if(botDifficulty >= 3 && moves.some(m=>m.captured)){
       const captures = moves.filter(m => m.captured);
@@ -94,7 +97,6 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
     } else {
       move = moves[Math.floor(Math.random()*moves.length)];
     }
-
     const isCapture = move.captured!== undefined;
     game.move(move);
     setPos(game.fen());
@@ -103,7 +105,7 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
   }
 
   function onDrop(f:string,t:string){
-    enableSound(); // unlock sound on first move
+    enableSound();
     const res = game.move({from:f,to:t,promotion:"q"});
     if(res){
       const isCapture = res.captured!== undefined;
@@ -118,13 +120,13 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
 
   function check(){
     if(game.isCheckmate()){
-      if(game.turn()==='b'){ // You won
+      if(game.turn()==='b'){
         const pts=getPoints(level,30);
         setPoints((p:number)=>p+pts);
         updateLevel();
         setMessage(`Level ${level} Cleared! +${pts} pts`);
         playSound("win");
-      } else { // Bot won
+      } else {
         setPoints((p:number)=>p+5);
         setMessage("Bot Won +5 pts");
       }
@@ -135,7 +137,6 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
       },2500)
     }
     else if(game.isDraw()){
-      // FIX: Only count draw if it's stalemate, not just repetition
       if(game.isStalemate()){
         setMessage("Stalemate! +10 pts");
         setPoints((p:number)=>p+10);
@@ -264,12 +265,10 @@ function Snake({setGame, points, setPoints, level, updateLevel, getPoints}:any){
       if(dir==="LEFT")h.x--;
       if(dir==="UP")h.y--;
       if(dir==="DOWN")h.y++;
-
       if(h.x<0||h.x>19||h.y<0||h.y>19||s.some(x=>x.x===h.x&&x.y===h.y)){
         setOver(true);
         return
       }
-
       if(h.x===food.x && h.y===food.y){
         const pts = getPoints(level,10);
         setPoints((p:number)=>p+pts);
@@ -339,4 +338,70 @@ function Snakes({setGame, points, setPoints, level, updateLevel, getPoints}:any)
 // 10. REAL DRAFT
 function DraftReal({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   return <div className="p-4 bg-black min-h-screen text-white"><BackBtn setGame={setGame}/><h1>Draft Lvl {level} 👑</h1><button onClick={()=>{const pts=getPoints(level,25); setPoints((p:number)=>p+pts); updateLevel()}} className="mt-4 px-4 py-2 bg-red-600 rounded">Win +{getPoints(level,25)} pts</button></div>
+}
+
+// 11. UGANDA STORY - MapleStory style - Village Farm
+function UgandaStory({setGame, points, setPoints, level, updateLevel, getPoints}:any){
+  const [x, setX] = useState(50);
+  const [coins, setCoins] = useState(0);
+  const [monkeyX, setMonkeyX] = useState(400);
+  const [maize, setMaize] = useState([{x:150},{x:300},{x:500},{x:650}]);
+  const [msg, setMsg] = useState("Welcome to Village Farm! Collect maize, avoid Monkey!");
+
+  useEffect(()=>{
+    const i = setInterval(()=>{
+      setMonkeyX((m)=> {
+        let n = m + (Math.random()>0.5 ? 20 : -20);
+        if(n<0) n=0; if(n>700) n=700;
+        return n;
+      });
+    }, 300);
+    return ()=>clearInterval(i);
+  },[]);
+
+  useEffect(()=>{
+    const hit = maize.find(m => Math.abs(m.x - x) < 30);
+    if(hit){
+      setMaize(maize.filter(m=>m!==hit));
+      const pts = getPoints(level, 10);
+      setPoints((p:number)=>p+pts);
+      setCoins(c=>c+1);
+      setMsg(`+${pts} pts! You collected maize 🌽`);
+    }
+    if(Math.abs(monkeyX - x) < 30){
+      setMsg("🐒 Monkey stole your maize! Back to start!");
+      setX(50);
+    }
+    if(maize.length===0){
+      const pts = getPoints(level, 50);
+      setPoints((p:number)=>p+pts);
+      updateLevel();
+      setMsg(`Level ${level} Cleared! +${pts} pts! Jajja is proud!`);
+      setTimeout(()=>{
+        setMaize([{x:150},{x:300},{x:500},{x:650}]);
+        setX(50);
+      },2000);
+    }
+  },[x, monkeyX, maize]);
+
+  return <div className="p-4 bg-black min-h-screen text-white">
+    <BackBtn setGame={setGame}/>
+    <h1 className="text-xl font-bold">Uganda Story - Village Farm Lvl {level} 🌾</h1>
+    <p>Coins: {coins} | Points: {points} | {msg}</p>
+    <div className="relative w-full max-w-[750px] h-[300px] mx-auto mt-4 bg-gradient-to-b from-sky-400 to-green-400 rounded-xl overflow-hidden border-4 border-yellow-600">
+      <div className="absolute top-2 right-4 text-4xl">☀️</div>
+      <div className="absolute bottom-10 left-2 text-6xl">🛖</div>
+      <div className="absolute bottom-10 left-[120px] text-5xl">🌴</div>
+      <div className="absolute bottom-10 right-[100px] text-5xl">🍌</div>
+      {maize.map((m,i)=><div key={i} className="absolute bottom-14 text-3xl animate-bounce" style={{left:m.x}}>🌽</div>)}
+      <div className="absolute bottom-12 text-4xl" style={{left:monkeyX}}>🐒</div>
+      <div className="absolute bottom-12 text-4xl" style={{left:x}}>🧑🏿‍🌾</div>
+      <div className="absolute bottom-0 w-full h-10 bg-yellow-700 flex items-center justify-center text-xs">Village Farm - Mbarara | Use buttons to move</div>
+    </div>
+    <div className="flex gap-4 justify-center mt-4">
+      <button onClick={()=>setX(Math.max(0,x-30))} className="w-16 h-16 bg-gray-700 rounded-full text-2xl">⬅️</button>
+      <button onClick={()=>setX(Math.min(700,x+30))} className="w-16 h-16 bg-gray-700 rounded-full text-2xl">➡️</button>
+    </div>
+    <p className="text-center text-xs text-gray-400 mt-2">Next: Kampala Town Map, Quests from Jajja, Boss: Snake</p>
+  </div>
 }
