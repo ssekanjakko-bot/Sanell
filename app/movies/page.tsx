@@ -24,7 +24,7 @@ const MOVIE_PACKAGES = [
   {id:'365days', name:'Full Year', price:90000, days:365, desc:'Best Value 👑'},
 ]
 
-// GOOGLE ADS BOX - INSIDE SAME FILE
+// GOOGLE ADS BOX - INSIDE SAME FILE - FILLED WITH YOUR ID
 function GoogleAd({ slot }: { slot: string }) {
   useEffect(() => {
     try {
@@ -39,7 +39,7 @@ function GoogleAd({ slot }: { slot: string }) {
         <ins
           className="adsbygoogle"
           style={{ display: 'block', width: '100%' }}
-          data-ad-client="ca-pub-XXXXXXXXXXXXXXX"
+          data-ad-client="ca-pub-5794356807185520"
           data-ad-slot={slot}
           data-ad-format="auto"
           data-full-width-responsive="true"
@@ -163,10 +163,10 @@ export default function MoviesPage() {
 
     return (
         <div className="min-h-screen bg-[#0A0A0A] text-white pb-24 relative">
-            {/* GOOGLE ADSENSE SCRIPT - ADDED DIRECTLY IN THIS FILE */}
+            {/* GOOGLE ADSENSE SCRIPT - FILLED WITH YOUR ID */}
             <Script
               async
-              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXX"
+              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5794356807185520"
               crossOrigin="anonymous"
               strategy="afterInteractive"
             />
