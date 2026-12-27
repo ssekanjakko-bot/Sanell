@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
+import Script from 'next/script'
 import { Search, Home, Film, Play, Lock, Crown } from 'lucide-react'
 import { db, auth } from '@/lib/firebase'
 import { collection, getDocs, query, orderBy, doc, getDoc, addDoc, serverTimestamp } from 'firebase/firestore'
@@ -23,6 +24,31 @@ const MOVIE_PACKAGES = [
   {id:'365days', name:'Full Year', price:90000, days:365, desc:'Best Value 👑'},
 ]
 
+// GOOGLE ADS BOX - INSIDE SAME FILE
+function GoogleAd({ slot }: { slot: string }) {
+  useEffect(() => {
+    try {
+      // @ts-ignore
+      (window.adsbygoogle = window.adsbygoogle || []).push({})
+    } catch (e) {}
+  }, [])
+  return (
+    <div className="px-3 mt-6">
+      <p className="text-[10px] text-white/40 text-center mb-1 tracking-widest">SPONSORED</p>
+      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden min-h-[100px] flex items-center justify-center">
+        <ins
+          className="adsbygoogle"
+          style={{ display: 'block', width: '100%' }}
+          data-ad-client="ca-pub-XXXXXXXXXXXXXXX"
+          data-ad-slot={slot}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
+      </div>
+    </div>
+  )
+}
+
 export default function MoviesPage() {
     const [movies, setMovies] = useState<Movie[]>([])
     const [loading, setLoading] = useState(true)
@@ -36,7 +62,6 @@ export default function MoviesPage() {
     const [selectedPackage, setSelectedPackage] = useState(MOVIE_PACKAGES[1])
     const [payLoading, setPayLoading] = useState(false)
 
-    // NEW AUTH STATES - PHONE/EMAIL
     const [authMode, setAuthMode] = useState<'login'|'signup'>('signup')
     const [authInput, setAuthInput] = useState('')
     const [authPassword, setAuthPassword] = useState('')
@@ -91,7 +116,6 @@ export default function MoviesPage() {
     const heroMovies = movies.slice(0,5)
     const hero = heroMovies[heroIndex]
 
-    // Convert phone 0767... to email 0767...@sanel.ug for Firebase
     const normalizeEmail = (input: string) => {
         input = input.trim()
         if(input.includes('@')) return input.toLowerCase()
@@ -109,7 +133,6 @@ export default function MoviesPage() {
             } else {
                 await createUserWithEmailAndPassword(auth, email, authPassword)
             }
-            // stays in paywall, will now show packages
         }catch(e:any){
             alert(e.message.includes('invalid-credential')? 'Wrong password or no account' : e.message)
         }
@@ -140,6 +163,14 @@ export default function MoviesPage() {
 
     return (
         <div className="min-h-screen bg-[#0A0A0A] text-white pb-24 relative">
+            {/* GOOGLE ADSENSE SCRIPT - ADDED DIRECTLY IN THIS FILE */}
+            <Script
+              async
+              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXX"
+              crossOrigin="anonymous"
+              strategy="afterInteractive"
+            />
+
             {showPaywall && (
                 <div className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-4 overflow-y-auto">
                     <div className="bg-white rounded-[24px] w-full max-w-[400px] p-6 text-black max-h-[90vh] overflow-y-auto">
@@ -227,6 +258,10 @@ export default function MoviesPage() {
                         ))}
                     </div>
                 </div>
+
+                {/* GOOGLE ADS SECTION 1 */}
+                <GoogleAd slot="1111111111" />
+
                 <section className="px-3 mt-6">
                     <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                         {filteredMovies.map((m) => (
@@ -242,6 +277,9 @@ export default function MoviesPage() {
                         ))}
                     </div>
                 </section>
+
+                {/* GOOGLE ADS SECTION 2 - BOTTOM */}
+                <GoogleAd slot="2222222222" />
             </div>
 
             <nav className="fixed bottom-0 left-0 right-0 bg-[#0A0A0A]/95 backdrop-blur-xl border-t border-white/10 z-40">
