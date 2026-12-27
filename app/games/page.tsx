@@ -57,17 +57,15 @@ function Menu({setGame, points, levels}:any){
   return <div className="min-h-screen bg-black text-white p-4"><h1 className="text-3xl font-bold text-red-600 text-center">Sanel Games ∞</h1><p className="text-center mb-6">Total Points: {points}</p><div className="grid grid-cols-2 gap-3 max-w-md mx-auto">{games.map(g => <button key={g.id} onClick={() => setGame(g.id)} className="p-4 bg-white rounded-xl text-gray-800 hover:scale-105"><div className="text-3xl">{g.emoji}</div><div className="font-bold">{g.name}</div><div className="text-xs">Level {g.level}</div></button>)}</div></div>
 }
 
-// 1. REAL CHESS - FIXED SOUND + NO MORE DRAW BUG
+// 1. REAL CHESS
 function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [game, setGameState] = useState(new Chess());
   const [pos, setPos] = useState(game.fen());
   const [message, setMessage] = useState("");
   const [soundOn, setSoundOn] = useState(false);
-
   const moveSound = useRef<HTMLAudioElement | null>(null);
   const captureSound = useRef<HTMLAudioElement | null>(null);
   const winSound = useRef<HTMLAudioElement | null>(null);
-
   const enableSound = () => {
     if(!soundOn){
       moveSound.current = new Audio("https://lichess1.org/assets/sound/standard/Move.ogg");
@@ -76,17 +74,14 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
       setSoundOn(true);
     }
   }
-
   const playSound = (type: "move" | "capture" | "win") => {
     if(!soundOn) return;
     if(type === "move") moveSound.current?.play().catch(()=>{});
     if(type === "capture") captureSound.current?.play().catch(()=>{});
     if(type === "win") winSound.current?.play().catch(()=>{});
   }
-
   const botSpeed = Math.max(300, 1200 - level * 100);
   const botDifficulty = Math.min(5, 1 + Math.floor(level/2));
-
   function botMove(){
     const moves = game.moves({verbose:true});
     if(moves.length===0) return check();
@@ -103,7 +98,6 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
     playSound(isCapture? "capture" : "move");
     check()
   }
-
   function onDrop(f:string,t:string){
     enableSound();
     const res = game.move({from:f,to:t,promotion:"q"});
@@ -117,7 +111,6 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
     }
     return false
   }
-
   function check(){
     if(game.isCheckmate()){
       if(game.turn()==='b'){
@@ -130,27 +123,14 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
         setPoints((p:number)=>p+5);
         setMessage("Bot Won +5 pts");
       }
-      setTimeout(()=>{
-        setGameState(new Chess());
-        setPos(new Chess().fen());
-        setMessage("");
-      },2500)
+      setTimeout(()=>{ setGameState(new Chess()); setPos(new Chess().fen()); setMessage(""); },2500)
     }
     else if(game.isDraw()){
-      if(game.isStalemate()){
-        setMessage("Stalemate! +10 pts");
-        setPoints((p:number)=>p+10);
-      } else {
-        setMessage("Draw! Restarting...");
-      }
-      setTimeout(()=>{
-        setGameState(new Chess());
-        setPos(new Chess().fen());
-        setMessage("");
-      },2500)
+      if(game.isStalemate()){ setMessage("Stalemate! +10 pts"); setPoints((p:number)=>p+10); }
+      else { setMessage("Draw! Restarting..."); }
+      setTimeout(()=>{ setGameState(new Chess()); setPos(new Chess().fen()); setMessage(""); },2500)
     }
   }
-
   return (
     <div className="p-4 bg-black min-h-screen text-white">
       <BackBtn setGame={setGame}/>
@@ -164,7 +144,7 @@ function ChessReal({setGame, points, setPoints, level, updateLevel, getPoints}:a
   )
 }
 
-// 2. LUDO KING STYLE - WITH PAWNS + SPINNING DICE
+// 2. LUDO
 function Ludo({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [mode, setMode] = useState<"menu"|"setup"|"game">("menu");
   const [players, setPlayers] = useState(4);
@@ -173,31 +153,24 @@ function Ludo({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [dice, setDice] = useState(1);
   const [canRoll, setCanRoll] = useState(true);
   const [spinning, setSpinning] = useState(false);
-
   type Tokens = Record<0|1|2|3, number[]>;
   const [tokens, setTokens] = useState<Tokens>({0:[0,0,0,0], 1:[0,0,0,0], 2:[0,0,0,0], 3:[0,0,0,0]});
   const colors = ["bg-green-500","bg-red-500","bg-yellow-400","bg-blue-500"];
   const colorNames = ["Green","Red","Yellow","Blue"];
   const diceFaces = ["⚀","⚁","⚂","⚃","⚄","⚅"];
-
   const rollDice = () => {
     if(!canRoll) return;
-    setCanRoll(false);
-    setSpinning(true);
+    setCanRoll(false); setSpinning(true);
     let spins = 0;
     const spinInterval = setInterval(()=>{
-      setDice(Math.floor(Math.random()*6)+1);
-      spins++;
+      setDice(Math.floor(Math.random()*6)+1); spins++;
       if(spins > 10){
         clearInterval(spinInterval);
         const d = Math.floor(Math.random()*6)+1;
-        setDice(d);
-        setSpinning(false);
-        moveToken(d);
+        setDice(d); setSpinning(false); moveToken(d);
       }
     },80)
   }
-
   const moveToken = (d:number) => {
     const newTokens:Tokens = {...tokens};
     const currentTurn = turn as 0|1|2|3;
@@ -209,27 +182,22 @@ function Ludo({setGame, points, setPoints, level, updateLevel, getPoints}:any){
     setTokens(newTokens);
     if(newTokens[currentTurn].every(x=>x===57)){
       const pts = getPoints(level, 50);
-      setPoints((p:number)=>p+pts);
-      updateLevel();
+      setPoints((p:number)=>p+pts); updateLevel();
       alert(`${colorNames[currentTurn]} WINS Lvl ${level}! +${pts}`);
     }
-    setTurn((turn+1)%players);
-    setCanRoll(true);
+    setTurn((turn+1)%players); setCanRoll(true);
   }
-
   const Token = ({color, tokenNum}:{color:number, tokenNum:number}) => {
     const left = 20 + (tokenNum % 2) * 30;
     const top = 20 + Math.floor(tokenNum / 2) * 30;
     return <div className={`absolute w-8 h-8 rounded-full ${colors[color]} border-2 border-white flex items-center justify-center text-black font-bold text-xs`} style={{left:`${left}%`, top:`${top}%`}}>{tokenNum+1}</div>
   }
-
   if(mode === "menu") return <div className="p-4 bg-gradient-to-b from-blue-900 to-blue-950 min-h-screen text-white"><BackBtn setGame={setGame}/><h1 className="text-2xl font-bold text-center mb-6">PLAY AGAINST</h1><div className="space-y-4 max-w-sm mx-auto"><button onClick={()=>setMode("setup")} className="w-full bg-gradient-to-r from-green-500 to-green-700 p-6 rounded-xl"><div className="text-4xl mb-2">🤖</div><div className="text-xl font-bold">Computer</div></button><button onClick={()=>setMode("setup")} className="w-full bg-gradient-to-r from-purple-500 to-purple-700 p-6 rounded-xl"><div className="text-4xl mb-2">👨‍👩‍👧</div><div className="text-xl font-bold">Local</div></button></div></div>
   if(mode === "setup") return <div className="p-4 bg-gradient-to-b from-blue-900 to-blue-950 min-h-screen text-white"><BackBtn setGame={()=>setMode("menu")}/><h1 className="text-xl font-bold text-center text-yellow-400 mb-4">SELECT PLAYERS</h1><div className="flex gap-4 justify-center mb-6">{[2,3,4].map(n=><button key={n} onClick={()=>setPlayers(n)} className={`p-4 w-20 rounded-xl font-bold ${players===n?"bg-yellow-500 text-black":"bg-blue-950"}`}>{n}P</button>)}</div><h1 className="text-xl font-bold text-center text-yellow-400 mb-4">SELECT COLOR</h1><div className="flex gap-4 justify-center mb-6">{colors.map((c,i)=><button key={i} onClick={()=>setPlayerColor(i)} className={`w-14 h-14 rounded-full ${c} ${playerColor===i?"ring-4 ring-white":""}`}></button>)}</div><button onClick={()=>setMode("game")} className="w-full py-4 bg-red-600 rounded-xl font-bold text-xl">START GAME</button></div>
-
   return <div className="p-2 bg-gradient-to-b from-blue-900 to-blue-950 min-h-screen text-white"><BackBtn setGame={()=>setMode("menu")}/><div className="text-center mb-2 font-bold">Lvl {level} | Turn: <span className="text-yellow-400">{colorNames}</span></div><div className="w-96 h-96 mx-auto bg-white rounded-2xl p-2 relative" style={{display:'grid', gridTemplateColumns:'repeat(15,1fr)', gridTemplateRows:'repeat(15,1fr)'}}><div style={{gridColumn:'1/7', gridRow:'1/7'}} className="bg-green-500 rounded-xl relative">{[0,1,2,3].map(i=><Token key={i} color={0} tokenNum={i}/>)}</div><div style={{gridColumn:'10/16', gridRow:'1/7'}} className="bg-red-500 rounded-xl relative">{[0,1,2,3].map(i=><Token key={i} color={1} tokenNum={i}/>)}</div><div style={{gridColumn:'1/7', gridRow:'10/16'}} className="bg-yellow-400 rounded-xl relative">{[0,1,2,3].map(i=><Token key={i} color={2} tokenNum={i}/>)}</div><div style={{gridColumn:'10/16', gridRow:'10/16'}} className="bg-blue-500 rounded-xl relative">{[0,1,2,3].map(i=><Token key={i} color={3} tokenNum={i}/>)}</div><div style={{gridColumn:'7/10', gridRow:'7/10'}} className="bg-gray-300 rounded"></div></div><div className="text-center mt-4"><button onClick={rollDice} disabled={!canRoll} className="text-6xl disabled:opacity-50"><div className={spinning?"animate-spin":""}>{diceFaces[dice-1]}</div></button><p className="mt-2">{spinning?"Rolling...":"Tap to Roll"}</p></div></div>
 }
 
-// 3. REAL MEMORY
+// 3. MEMORY
 function Memory({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const pairs = 4 + level*2;
   const [cards] = useState(Array(pairs).fill(0).flatMap((_,i)=>[i,i]).sort(()=>0.5-Math.random()));
@@ -238,14 +206,13 @@ function Memory({setGame, points, setPoints, level, updateLevel, getPoints}:any)
   return <div className="p-4 bg-black min-h-screen text-white"><BackBtn setGame={setGame}/><h1>Memory Lvl {level} 🧠 Pairs:{pairs}</h1><div className="grid grid-cols-6 gap-1 w-96 mx-auto">{cards.map((c,i)=><button key={i} onClick={()=>click(i)} className="w-16 h-16 bg-white text-xl text-black">{f.includes(i)||m.includes(i)?c:"?"}</button>)}</div></div>
 }
 
-// 4. REAL SNAKE - WITH BUTTONS + REAL LOOK
+// 4. SNAKE
 function Snake({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const speed = Math.max(60, 300 - level*15);
   const [s, setS] = useState([{x:10,y:10}]);
   const [food, setFood] = useState({x:5,y:5});
   const [dir, setDir] = useState("RIGHT");
   const [over, setOver] = useState(false);
-
   useEffect(()=>{
     const key=(e:any)=>{
       if(e.key==="ArrowUp" && dir!== "DOWN") setDir("UP");
@@ -256,7 +223,6 @@ function Snake({setGame, points, setPoints, level, updateLevel, getPoints}:any){
     window.addEventListener("keydown",key);
     return()=>window.removeEventListener("keydown",key)
   },[dir]);
-
   useEffect(()=>{
     if(over) return;
     const i = setInterval(()=>{
@@ -265,36 +231,27 @@ function Snake({setGame, points, setPoints, level, updateLevel, getPoints}:any){
       if(dir==="LEFT")h.x--;
       if(dir==="UP")h.y--;
       if(dir==="DOWN")h.y++;
-      if(h.x<0||h.x>19||h.y<0||h.y>19||s.some(x=>x.x===h.x&&x.y===h.y)){
-        setOver(true);
-        return
-      }
+      if(h.x<0||h.x>19||h.y<0||h.y>19||s.some(x=>x.x===h.x&&x.y===h.y)){ setOver(true); return }
       if(h.x===food.x && h.y===food.y){
         const pts = getPoints(level,10);
-        setPoints((p:number)=>p+pts);
-        updateLevel();
+        setPoints((p:number)=>p+pts); updateLevel();
         setFood({x:Math.floor(Math.random()*20), y:Math.floor(Math.random()*20)})
-      } else {
-        s.pop()
-      }
+      } else { s.pop() }
       setS([h,...s])
     },speed);
     return()=>clearInterval(i)
   },[s,dir,food,over]);
-
   const changeDir = (newDir:string) => {
     if(newDir === "UP" && dir!== "DOWN") setDir("UP");
     if(newDir === "DOWN" && dir!== "UP") setDir("DOWN");
     if(newDir === "LEFT" && dir!== "RIGHT") setDir("LEFT");
     if(newDir === "RIGHT" && dir!== "LEFT") setDir("RIGHT");
   }
-
   if(over) return <div className="p-4 bg-black min-h-screen text-white text-center"><BackBtn setGame={setGame}/><h1 className="text-2xl font-bold">Game Over Lvl {level}</h1><p className="mb-4">Score: {s.length}</p><button onClick={()=>{setS([{x:10,y:10}]); setDir("RIGHT"); setOver(false)}} className="px-4 py-2 bg-red-600 rounded font-bold">Restart</button></div>
-
   return <div className="p-4 bg-black min-h-screen text-white flex-col items-center"><BackBtn setGame={setGame}/><h1 className="text-xl font-bold">Snake Lvl {level} 🐍 Speed:{speed}ms</h1><p className="mb-2">Points: {points} | Length: {s.length}</p><div className="grid grid-cols-20 gap-0 w-80 h-80 bg-gray-900 border-2 border-gray-600 rounded-lg mb-4">{Array(400).fill(0).map((_,i)=>{const x = i%20; const y = Math.floor(i/20); const isHead = s[0].x===x && s[0].y===y; const isBody = s.some((snake, idx)=> snake.x===x && snake.y===y && idx!== 0); const isFood = food.x===x && food.y===y; return <div key={i} className={`w-4 h-4 ${isHead? "bg-green-400 rounded-full shadow-lg shadow-green-500" : isBody? "bg-green-600 rounded-sm" : isFood? "bg-red-500 rounded-full animate-pulse" : "bg-gray-800"}`}></div>})}</div><div className="flex flex-col items-center gap-2"><button onClick={()=>changeDir("UP")} className="w-16 h-16 bg-gray-700 hover:bg-gray-600 rounded-full text-2xl">⬆️</button><div className="flex gap-4"><button onClick={()=>changeDir("LEFT")} className="w-16 h-16 bg-gray-700 hover:bg-gray-600 rounded-full text-2xl">⬅️</button><button onClick={()=>changeDir("DOWN")} className="w-16 h-16 bg-gray-700 hover:bg-gray-600 rounded-full text-2xl">⬇️</button><button onClick={()=>changeDir("RIGHT")} className="w-16 h-16 bg-gray-700 hover:bg-gray-600 rounded-full text-2xl">➡️</button></div></div></div>
 }
 
-// 5. REAL TICTACTOE
+// 5. TICTACTOE
 function TicTac({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   let size = 3 + Math.floor(level/3); if(size>5) size=5;
   const [b,setB]=useState(Array(size*size).fill(null)); const [turn,setTurn]=useState("X");
@@ -303,7 +260,7 @@ function TicTac({setGame, points, setPoints, level, updateLevel, getPoints}:any)
   return <div className="p-4 bg-black min-h-screen text-white"><BackBtn setGame={setGame}/><h1>TicTac Lvl {level} Board:{size}x{size} ⭕❌</h1><div className="grid gap-1 mx-auto" style={{gridTemplateColumns:`repeat(${size},1fr)`,width:`${size*4}rem`}}>{b.map((v,i)=><button key={i} onClick={()=>click(i)} className="w-16 h-16 bg-white text-black text-2xl font-bold">{v}</button>)}</div></div>
 }
 
-// 6. REAL TARGET
+// 6. TARGET
 function Target({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [score,setScore]=useState(0); const [pos,setPos]=useState({x:50,y:50}); const need=5+level;
   const moveTarget=()=>setPos({x:Math.random()*80+10,y:Math.random()*80+10});
@@ -311,14 +268,14 @@ function Target({setGame, points, setPoints, level, updateLevel, getPoints}:any)
   return <div className="p-4 bg-black min-h-screen text-white"><BackBtn setGame={setGame}/><h1>Target Lvl {level} 🎯 Hit {need}</h1><p>Score:{score}</p><div className="w-full h-96 bg-gray-900 relative"><button onClick={hit} style={{left:`${pos.x}%`,top:`${pos.y}%`}} className="absolute w-16 h-16 bg-red-600 rounded-full -translate-x-1/2 -translate-y-1/2">HIT</button></div></div>
 }
 
-// 7. REAL RPS
+// 7. RPS
 function RPS({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [wins,setWins]=useState(0); const need=3+level; const choices=["🪨","📄","✂️"];
   const play=(u:string)=>{ const b=choices[Math.floor(Math.random()*3)]; const win=(u==="🪨"&&b==="✂️")||(u==="📄"&&b==="🪨")||(u==="✂️"&&b==="📄"); alert(`You:${u} Bot:${b}`); if(win){const nw=wins+1; setWins(nw); const pts=getPoints(level,10); setPoints((p:number)=>p+pts); if(nw>=need){updateLevel(); setWins(0); alert(`Lvl ${level} Cleared!`)}}}
   return <div className="p-4 bg-black min-h-screen text-white text-center"><BackBtn setGame={setGame}/><h1>RPS Lvl {level} Win {need} 🪨📄✂️</h1><p>Wins: {wins}/{need}</p><div className="flex gap-4 justify-center mt-4">{choices.map(c=><button key={c} onClick={()=>play(c)} className="text-4xl p-4 bg-white rounded">{c}</button>)}</div></div>
 }
 
-// 8. REAL 2048
+// 8. 2048
 function Game2048({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const goal=256 * level;
   const [board,setBoard]=useState(Array(16).fill(0).map((_,i)=>i<2?2:0));
@@ -326,7 +283,7 @@ function Game2048({setGame, points, setPoints, level, updateLevel, getPoints}:an
   return <div className="p-4 bg-black min-h-screen text-white"><BackBtn setGame={setGame}/><h1>2048 Lvl {level} Goal:{goal} 🧱</h1><button onClick={()=>{addTile(); const pts=getPoints(level,30); setPoints((p:number)=>p+pts); updateLevel()}} className="px-4 py-2 bg-red-600 rounded">Add Tile + Level Up</button></div>
 }
 
-// 9. REAL SNAKES & LADDERS
+// 9. SNAKES & LADDERS
 function Snakes({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [pos,setPos]=useState(1); const target=30 + level*10;
   const snakes:Record<number, number> = {16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78};
@@ -335,29 +292,90 @@ function Snakes({setGame, points, setPoints, level, updateLevel, getPoints}:any)
   return <div className="p-4 bg-black min-h-screen text-white text-center"><BackBtn setGame={setGame}/><h1>Snakes Lvl {level} 🐍🪜</h1><p>Race to {target}. Pos:{pos}</p><button onClick={roll} className="mt-4 px-6 py-3 bg-red-600 rounded font-bold">Roll Dice</button></div>
 }
 
-// 10. REAL DRAFT
+// 10. DRAFT
 function DraftReal({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   return <div className="p-4 bg-black min-h-screen text-white"><BackBtn setGame={setGame}/><h1>Draft Lvl {level} 👑</h1><button onClick={()=>{const pts=getPoints(level,25); setPoints((p:number)=>p+pts); updateLevel()}} className="mt-4 px-4 py-2 bg-red-600 rounded">Win +{getPoints(level,25)} pts</button></div>
 }
 
-// 11. UGANDA STORY - MapleStory style - Village Farm
+// 11. UGANDA STORY - WITH WEAPONS + BUFFS
 function UgandaStory({setGame, points, setPoints, level, updateLevel, getPoints}:any){
   const [x, setX] = useState(50);
   const [coins, setCoins] = useState(0);
+  const [hp, setHp] = useState(100);
   const [monkeyX, setMonkeyX] = useState(400);
+  const [monkeyHp, setMonkeyHp] = useState(100);
   const [maize, setMaize] = useState([{x:150},{x:300},{x:500},{x:650}]);
-  const [msg, setMsg] = useState("Welcome to Village Farm! Collect maize, avoid Monkey!");
+  const [msg, setMsg] = useState("Jajja: Collect maize! Use Panga to fight Monkey!");
+  const [weapon, setWeapon] = useState<"panga"|"slingshot"|"stick">("panga");
+  const [buff, setBuff] = useState<"none"|"speed"|"power"|"shield">("none");
+  const [buffTime, setBuffTime] = useState(0);
+  const [stones, setStones] = useState<{x:number}[]>([]);
+
+  useEffect(()=>{
+    if(buffTime<=0){ setBuff("none"); return; }
+    const t = setTimeout(()=>setBuffTime(buffTime-1),1000);
+    return ()=>clearTimeout(t);
+  },[buffTime]);
 
   useEffect(()=>{
     const i = setInterval(()=>{
       setMonkeyX((m)=> {
-        let n = m + (Math.random()>0.5 ? 20 : -20);
+        let step = 20;
+        let n = m + (Math.random()>0.5 ? step : -step);
         if(n<0) n=0; if(n>700) n=700;
         return n;
       });
-    }, 300);
+    }, 400);
     return ()=>clearInterval(i);
   },[]);
+
+  useEffect(()=>{
+    if(stones.length===0) return;
+    const i = setTimeout(()=>{
+      setStones(stones.map(s=>({x:s.x+40})).filter(s=>s.x<750));
+      const hitStone = stones.find(s=>Math.abs(s.x - monkeyX)<30);
+      if(hitStone){
+        damageMonkey(buff==="power"?40:20);
+        setStones([]);
+      }
+    },50);
+    return ()=>clearTimeout(i);
+  },[stones]);
+
+  const damageMonkey = (dmg:number) => {
+    const newHp = monkeyHp - dmg;
+    setMonkeyHp(newHp);
+    setMsg(`You hit Monkey! -${dmg} dmg! Monkey HP: ${newHp}`);
+    if(newHp<=0){
+      const pts = getPoints(level, 100);
+      setPoints((p:number)=>p+pts);
+      setCoins(c=>c+5);
+      setMsg(`🐒 Monkey DEFEATED! +${pts} pts +5 coins! New monkey coming...`);
+      setTimeout(()=>{ setMonkeyHp(100 + level*20); setMonkeyX(500); },2000);
+    }
+  };
+
+  const attack = () => {
+    if(weapon==="slingshot"){
+      setStones([...stones, {x:x+20}]);
+      setMsg("You shot a stone! 🪨");
+      return;
+    }
+    if(Math.abs(monkeyX - x) < 60){
+      const dmg = weapon==="panga" ? (buff==="power"?30:15) : (buff==="power"?50:25);
+      damageMonkey(dmg);
+    } else {
+      setMsg("Too far! Move closer to Monkey!");
+    }
+  };
+
+  const useBuff = (type:"speed"|"power"|"shield") => {
+    if(coins < 2){ setMsg("Need 2 coins for buff! Collect maize first!"); return; }
+    setCoins(c=>c-2);
+    setBuff(type);
+    setBuffTime(10);
+    setMsg(type==="speed" ? "🫓 Rolex Eaten! SPEED + for 10s!" : type==="power" ? "🥤 Stoney Drunk! POWER + for 10s!" : "🙏 Jajja Blessing! SHIELD for 10s!");
+  };
 
   useEffect(()=>{
     const hit = maize.find(m => Math.abs(m.x - x) < 30);
@@ -366,42 +384,77 @@ function UgandaStory({setGame, points, setPoints, level, updateLevel, getPoints}
       const pts = getPoints(level, 10);
       setPoints((p:number)=>p+pts);
       setCoins(c=>c+1);
-      setMsg(`+${pts} pts! You collected maize 🌽`);
+      setMsg(`+${pts} pts! +1 coin 🌽`);
     }
     if(Math.abs(monkeyX - x) < 30){
-      setMsg("🐒 Monkey stole your maize! Back to start!");
-      setX(50);
+      if(buff!=="shield"){
+        const newHp = hp - 20;
+        setHp(newHp);
+        setMsg("🐒 Monkey hit you! -20 HP!");
+        setX(50);
+        if(newHp<=0){
+          setMsg("You died! Jajja revived you! HP restored");
+          setHp(100);
+        }
+      } else {
+        setMsg("🛡️ Shield blocked Monkey!");
+      }
     }
     if(maize.length===0){
       const pts = getPoints(level, 50);
       setPoints((p:number)=>p+pts);
       updateLevel();
-      setMsg(`Level ${level} Cleared! +${pts} pts! Jajja is proud!`);
-      setTimeout(()=>{
-        setMaize([{x:150},{x:300},{x:500},{x:650}]);
-        setX(50);
-      },2000);
+      setMsg(`Level ${level} Cleared! +${pts} pts!`);
+      setTimeout(()=>{ setMaize([{x:150},{x:300},{x:500},{x:650}]); setX(50); setHp(100); },2000);
     }
   },[x, monkeyX, maize]);
+
+  const weapons = [
+    {id:"panga", name:"Panga", emoji:"🔪", dmg:"15", cost:"Free"},
+    {id:"slingshot", name:"Slingshot", emoji:"🏹", dmg:"20 Range", cost:"2 coins"},
+    {id:"stick", name:"Big Stick", emoji:"🏏", dmg:"25", cost:"Lvl 3"},
+  ];
 
   return <div className="p-4 bg-black min-h-screen text-white">
     <BackBtn setGame={setGame}/>
     <h1 className="text-xl font-bold">Uganda Story - Village Farm Lvl {level} 🌾</h1>
-    <p>Coins: {coins} | Points: {points} | {msg}</p>
+    <p>❤️ HP: {hp} | 🐒 Monkey HP: {monkeyHp} | 🪙 Coins: {coins} | Points: {points}</p>
+    <p className="text-yellow-400 text-sm">{msg}</p>
+    {buff!=="none" && <p className="text-green-400 font-bold">Buff Active: {buff.toUpperCase()} - {buffTime}s left</p>}
+
+    <div className="flex gap-2 mt-2 flex-wrap">
+      {weapons.map(w=>(
+        <button key={w.id} onClick={()=>{
+          if(w.id==="slingshot" && coins<2){ setMsg("Need 2 coins for Slingshot!"); return; }
+          if(w.id==="stick" && level<3){ setMsg("Big Stick unlocks at Level 3!"); return; }
+          setWeapon(w.id as any); setMsg(`Equipped ${w.name} ${w.emoji}`);
+        }} className={`px-3 py-2 rounded text-sm ${weapon===w.id?"bg-red-600":"bg-gray-700"}`}>{w.emoji} {w.name} ({w.dmg})</button>
+      ))}
+    </div>
+
+    <div className="flex gap-2 mt-2 flex-wrap">
+      <button onClick={()=>useBuff("speed")} className="px-3 py-2 bg-yellow-600 rounded text-sm">🫓 Rolex Speed - 2 coins</button>
+      <button onClick={()=>useBuff("power")} className="px-3 py-2 bg-orange-600 rounded text-sm">🥤 Stoney Power - 2 coins</button>
+      <button onClick={()=>useBuff("shield")} className="px-3 py-2 bg-blue-600 rounded text-sm">🙏 Jajja Shield - 2 coins</button>
+    </div>
+
     <div className="relative w-full max-w-[750px] h-[300px] mx-auto mt-4 bg-gradient-to-b from-sky-400 to-green-400 rounded-xl overflow-hidden border-4 border-yellow-600">
       <div className="absolute top-2 right-4 text-4xl">☀️</div>
       <div className="absolute bottom-10 left-2 text-6xl">🛖</div>
       <div className="absolute bottom-10 left-[120px] text-5xl">🌴</div>
       <div className="absolute bottom-10 right-[100px] text-5xl">🍌</div>
       {maize.map((m,i)=><div key={i} className="absolute bottom-14 text-3xl animate-bounce" style={{left:m.x}}>🌽</div>)}
+      {stones.map((s,i)=><div key={i} className="absolute bottom-16 text-xl" style={{left:s.x}}>🪨</div>)}
       <div className="absolute bottom-12 text-4xl" style={{left:monkeyX}}>🐒</div>
-      <div className="absolute bottom-12 text-4xl" style={{left:x}}>🧑🏿‍🌾</div>
-      <div className="absolute bottom-0 w-full h-10 bg-yellow-700 flex items-center justify-center text-xs">Village Farm - Mbarara | Use buttons to move</div>
+      <div className="absolute bottom-12 text-4xl" style={{left:x}}>{weapon==="panga"?"🧑🏿‍🌾🔪":weapon==="slingshot"?"🧑🏿‍🌾🏹":"🧑🏿‍🌾🏏"}</div>
+      <div className="absolute bottom-0 w-full h-10 bg-yellow-700 flex items-center justify-center text-xs">Village Farm - Mbarara | HP: {hp} | Monkey HP: {monkeyHp}</div>
     </div>
-    <div className="flex gap-4 justify-center mt-4">
-      <button onClick={()=>setX(Math.max(0,x-30))} className="w-16 h-16 bg-gray-700 rounded-full text-2xl">⬅️</button>
-      <button onClick={()=>setX(Math.min(700,x+30))} className="w-16 h-16 bg-gray-700 rounded-full text-2xl">➡️</button>
+
+    <div className="flex gap-3 justify-center mt-4">
+      <button onClick={()=>setX(Math.max(0,x-(buff==="speed"?60:30)))} className="w-16 h-16 bg-gray-700 rounded-full text-2xl">⬅️</button>
+      <button onClick={attack} className="w-20 h-16 bg-red-600 rounded-full text-xl font-bold">⚔️ ATTACK</button>
+      <button onClick={()=>setX(Math.min(700,x+(buff==="speed"?60:30)))} className="w-16 h-16 bg-gray-700 rounded-full text-2xl">➡️</button>
     </div>
-    <p className="text-center text-xs text-gray-400 mt-2">Next: Kampala Town Map, Quests from Jajja, Boss: Snake</p>
+    <p className="text-center text-xs text-gray-400 mt-2">Attack Monkey to defeat him! Eat Rolex for speed, Stoney for power!</p>
   </div>
 }
