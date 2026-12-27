@@ -38,7 +38,6 @@ function Snowfall() {
   return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[100]" />
 }
 
-// --- CHRISTMAS WREATH (the flower) ---
 function ChristmasWreath({ size = 22 }: { size?: number }) {
   return (
     <span className="relative inline-flex shrink-0 align-[-4px] mx-[1px]" style={{ width: size, height: size }} aria-label="Christmas wreath">
@@ -57,6 +56,46 @@ function ChristmasWreath({ size = 22 }: { size?: number }) {
         </g>
       </svg>
     </span>
+  )
+}
+
+// --- LEGAL PAGES FOR ADSENSE - PRIVACY, TERMS, COOKIES, HELP ---
+const LEGAL_CONTENT: any = {
+  privacy: {
+    title: "Privacy Policy Notice",
+    body: `Last updated: December 2026\n\nWelcome to Sanel Ug (sanel-ug.online). We respect your privacy.\n\n1. What we collect: When you use Sanel Ug, we may collect your name, phone number, WhatsApp number, and messages you send to sellers. If you create an account, we collect your email or phone.\n\n2. How we use it: To connect buyers and sellers, to show you products near your campus (MUBS, MUK, KYU & more), to improve the site, and to show relevant adverts through Google AdSense.\n\n3. Cookies: We use cookies to remember you, to make the site faster, and for Google AdSense adverts. You can block cookies in your browser settings.\n\n4. Sharing: We do not sell your personal information. Sellers only see what you share with them on WhatsApp.\n\n5. Your choice: You can ask us to delete your account by contacting us on WhatsApp: 0767483636.\n\nContact: Sanel Ug, Kampala, Uganda. WhatsApp: 0767483636 / 0706826774`
+  },
+  terms: {
+    title: "Terms & Conditions",
+    body: `Last updated: December 2026\n\n1. Sanel Ug is a campus marketplace for students in Kampala - MUBS, MUK, KYU and more. Sellers post products, buyers contact sellers on WhatsApp.\n\n2. Sellers are responsible for their products, prices, and delivery. Buyers should confirm price and availability on WhatsApp before paying.\n\n3. Sanel Ug is not responsible for deals made outside our platform, or for payments sent directly to a seller.\n\n4. SanelFlix Movies: Movie subscriptions are for personal watching only. 1 minute free per movie. Paid packages give you access for the days you paid for. Do not share your account.\n\n5. We can remove any product or account that is fake, abusive, or breaks the law.\n\n6. We can change these terms at any time. By using sanel-ug.online, you agree to these terms.\n\nContact: WhatsApp 0767483636`
+  },
+  cookies: {
+    title: "Cookie Notice",
+    body: `Last updated: December 2026\n\nSanel Ug uses cookies.\n\nWhat are cookies? Small files saved on your phone to make the site work better.\n\nWe use:\n- Necessary cookies: to keep you logged in and make the site load.\n- Preference cookies: to remember your campus and search.\n- Advertising cookies: Google AdSense uses cookies to show you relevant adverts.\n\nBy using sanel-ug.online, you agree to our use of cookies. You can block cookies in your browser settings, but some parts of the site may not work well.\n\nContact: WhatsApp 0767483636`
+  },
+  help: {
+    title: "Help Center / Contact Us",
+    body: `Sanel Ug - Campus Marketplace\nKampala, Uganda | MUBS, MUK, KYU & More\nPhone: 0767483636 | WhatsApp: 0706826774\n\nHOW TO BUY:\n1. Find a product you like.\n2. Tap "Chat on WhatsApp".\n3. Talk to seller, agree price and delivery.\n\nHOW TO SELL:\nTap "Sell" button, add your product photos, price and WhatsApp number.\n\nHOW TO WATCH MOVIES (SanelFlix):\n1. Go to Movies.\n2. Sign up with phone/email.\n3. Choose a package, send payment to 0767483636.\n4. Tap "I Have Paid" - Admin will approve you.\n\nNEED HELP? WhatsApp us on 0767483636. We reply within a few hours.`
+  }
+}
+
+function LegalModal({ type, onClose }: { type: string, onClose: () => void }) {
+  const data = LEGAL_CONTENT[type]
+  if (!data) return null
+  return (
+    <div className="fixed inset-0 bg-black/80 z-[99999] flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl max-w-[480px] w-full max-h-[85vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
+        <div className="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+          <h2 className="font-black text-[16px] text-black">{data.title}</h2>
+          <button onClick={onClose} className="bg-black text-white w-8 h-8 rounded-full flex items-center justify-center"><X size={16} /></button>
+        </div>
+        <div className="p-5">
+          <p className="text-[13px] leading-6 text-gray-700 whitespace-pre-wrap">{data.body}</p>
+          <a href="https://wa.me/256767483636?text=Hello%20Sanel%2C%20I%20need%20help" target="_blank" className="w-full mt-5 bg-green-600 text-white py-3 rounded-full font-bold text-center block">Chat on WhatsApp</a>
+          <button onClick={onClose} className="w-full mt-2 bg-gray-100 text-black py-3 rounded-full font-bold">Close</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -225,12 +264,18 @@ function PromoStrip({ catName, catIndex, setCategory, router }: any) {
   return (<button onClick={handleClick} className={`mx-3 mt-5 rounded-xl p-3 flex justify-between items-center w-[calc(100%-24px)] active:scale-[0.98] transition ${promo.bg}`}><p className="text-white font-bold text-[12px] text-left">{promo.text}</p><span className="bg-white text-black text-[10px] font-black px-3 py-1.5 rounded-full ml-2 flex-shrink-0">{promo.btn}</span></button>)
 }
 
-function FooterSanel() {
+function FooterSanel({ onOpenLegal }: { onOpenLegal: (type: string) => void }) {
   return (
     <div className="mt-8 bg-[#2B2B2B] text-white">
       <button onClick={() => window.scrollTo({top:0, behavior:'smooth'})} className="w-full bg-[#3A3A3A] py-4 flex flex-col items-center gap-1 text-[11px] font-bold tracking-widest"><ChevronUp size={18}/> BACK TO TOP</button>
       <div className="px-4 py-6">
-        <div className="flex flex-wrap gap-x-5 gap-y-2 justify-center font-bold text-[10px] tracking-widest text-gray-200 text-center"><Link href="/support">HELP CENTER</Link><Link href="/support">CONTACT US</Link><Link href="/terms">TERMS & CONDITIONS</Link><Link href="/privacy">PRIVACY POLICY NOTICE</Link><Link href="/cookies">COOKIE NOTICE</Link></div>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 justify-center font-bold text-[10px] tracking-widest text-gray-200 text-center">
+          <button onClick={() => onOpenLegal('help')}>HELP CENTER</button>
+          <button onClick={() => onOpenLegal('help')}>CONTACT US</button>
+          <button onClick={() => onOpenLegal('terms')}>TERMS & CONDITIONS</button>
+          <button onClick={() => onOpenLegal('privacy')}>PRIVACY POLICY NOTICE</button>
+          <button onClick={() => onOpenLegal('cookies')}>COOKIE NOTICE</button>
+        </div>
         <div className="mt-6 border-t border-[#444] pt-4 text-center"><p className="font-bold text-[12px]">CONTACT US</p><div className="mt-2 text-[11px] text-gray-300 leading-6"><p>Sanel Ug - Campus Marketplace</p><p>Kampala, Uganda | MUBS, MUK, KYU & More</p><p className="text-white mt-1">📞 0767483636 | WhatsApp: 0706826774</p></div></div>
         <div className="mt-5 border-t border-[#444] pt-3 text-center text-[10px] text-gray-400">All Rights Reserved © {new Date().getFullYear()} Sanel Ug</div>
       </div>
@@ -278,6 +323,7 @@ export default function HomePage() {
   const [adminSettings, setAdminSettings] = useState<any>({ showBlackMarket: true, blackMarketMaxPrice: 45000, blackMarketTitle: "BLACK MARKET - Everything ≤ 45K" })
   const [shops, setShops] = useState<any[]>([])
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null)
+  const [legalType, setLegalType] = useState<string | null>(null)
   const router = useRouter()
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -328,6 +374,7 @@ export default function HomePage() {
         {selectedMaxPrice && filteredProducts.length === 0 && !loading && (<div className="mx-3 mt-5 bg-white border rounded-xl p-4 text-center"><p className="font-black text-[15px]">No items under {selectedMaxPrice.toLocaleString()} UGX yet</p><p className="text-[12px] text-gray-500 mt-1">Try a higher price or clear the filter.</p><button onClick={() => setSelectedMaxPrice(null)} className="mt-3 bg-black text-white px-4 py-2 rounded-full text-[12px] font-bold">Show All Prices</button></div>)}
 
         {viewProduct && <ProductViewModal product={viewProduct} onClose={() => setViewProduct(null)} onWhatsApp={handleWhatsApp} />}
+        {legalType && <LegalModal type={legalType} onClose={() => setLegalType(null)} />}
       </div>
 
       <div className="fixed bottom-6 left-4 z-40 w-[88px] h-[88px] animate-[sanelWiggle_2.5s_ease-in-out_infinite]">
@@ -343,7 +390,7 @@ export default function HomePage() {
       </button>
 
       <style>{`@keyframes sanelWiggle {0%, 100% { transform: translateY(0) rotate(0deg); }15% { transform: translateY(-6px) rotate(-4deg); }30% { transform: translateY(0px) rotate(4deg); }45% { transform: translateY(-4px) rotate(-2deg); }60% { transform: translateY(0px) rotate(2deg); }75% { transform: translateY(-2px) rotate(0deg); }}`}</style>
-      <FooterSanel />
+      <FooterSanel onOpenLegal={setLegalType} />
     </div>
   )
 }
